@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f8">
+<title>存款进度追踪</title>
+<style>
+  :root{
+    --bg:#eef1f8;
+    --card:#ffffff;
+    --ink:#1b2432;
+    --sub:#8b95a7;
+    --line:#eff2f7;
+    --brand:#4361ee;
+    --brand2:#6c8cff;
+    --green:#12a877;
+    --orange:#e8792b;
+    --shadow:0 6px 20px rgba(35,55,110,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+  }
+  .app{
+    height:100dvh;max-width:480px;margin:0 auto;
+    display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px);
+    gap:9px;
+  }
+  .header{display:flex;align-items:center;gap:9px;flex-shrink:0;padding:0 2px}
+  .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 4px 10px rgba(67,97,238,.3)}
+  .title{font-size:16px;font-weight:800;line-height:1.1}
+  .subtitle{font-size:10.5px;color:var(--sub);margin-top:2px}
+  .card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:11px 14px;flex-shrink:0}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .set-row+.set-row{margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
+  .set-label{font-size:12.5px;font-weight:600;white-space:nowrap}
+  .set-label small{display:block;font-size:9.5px;color:var(--sub);font-weight:400;margin-top:1px}
+  .input-wrap{display:flex;align-items:baseline;gap:4px}
+  .input-wrap input{font-size:23px;font-weight:800;width:92px;border:none;outline:none;text-align:right;color:var(--brand);background:transparent;letter-spacing:-.5px}
+  .input-wrap input[type=date]{font-size:13px;width:128px;color:var(--ink);font-weight:600;letter-spacing:0}
+  .input-wrap .unit{font-size:12px;color:var(--sub)}
+  .cards{display:flex;flex-direction:column;gap:9px;flex-shrink:0}
+  .card-title{font-size:11px;color:var(--sub);font-weight:600}
+  .big{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
+  .big .unit{font-size:13px;font-weight:600;color:var(--sub);margin-left:3px;letter-spacing:0}
+  .breakdown{font-size:10.5px;color:var(--sub);margin-top:2px}
+  .bar{height:9px;background:#eef1f8;border-radius:9px;overflow:hidden;margin-top:8px}
+  .bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:5px}
+  .bar-meta .pct{color:var(--brand);font-weight:800;font-size:12px}
+  .stat-card{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat-col+.stat-col{border-left:1px solid var(--line);padding-left:10px}
+  .stat-col .big{font-size:21px;margin-top:3px}
+  .stat-col .big.green{color:var(--green)}
+  .stat-col .big.brand{color:var(--brand)}
+  .stat-foot{font-size:10px;color:var(--sub);margin-top:3px}
+  .stat-foot.forward{color:var(--green);font-weight:700}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding:0 2px}
+  .tabs{display:flex;gap:4px}
+  .tab{padding:4px 11px;border:none;border-radius:8px;background:#e3e8f2;color:var(--sub);font-size:11.5px;font-weight:600;cursor:pointer}
+  .tab.active{background:var(--brand);color:#fff}
+  .sortbtn{border:1px solid var(--line);background:#fff;color:var(--sub);font-size:10.5px;padding:4px 9px;border-radius:8px;cursor:pointer}
+  .sortbtn:active{transform:scale(.97)}
+  .rangesel{border:1px solid var(--line);background:#fff;color:var(--brand);font-size:10.5px;font-weight:700;padding:4px 6px;border-radius:8px;cursor:pointer;outline:none}
+  .chart-wrap{padding:10px 9px 8px}
+  .chart-title{font-size:10.5px;color:var(--sub);font-weight:600;margin-bottom:3px}
+  .chart-svg{width:100%;height:188px;display:block}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
+  .cl-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--ink)}
+  .cl-item i{width:9px;height:9px;border-radius:2px;display:block}
+  .cl-note{font-size:9.5px;color:var(--sub);margin-top:6px;line-height:1.4}
+  .solid-key,.dash-key{display:inline-block;width:15px;height:9px;vertical-align:-1px;margin:0 2px 0 5px;border-radius:2px}
+  .solid-key{background:#9aa3b2}
+  .dash-key{background:rgba(154,163,178,.32)}
+  .list{flex:1;min-height:0;overflow-y:auto;border-radius:14px;background:var(--card);box-shadow:var(--shadow);-webkit-overflow-scrolling:touch}
+  .row{display:flex;align-items:center;gap:5px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:12px;cursor:pointer;transition:background .15s}
+  .row:active{background:#f6f8fd}
+  .row:last-child{border-bottom:none}
+  .row.taken{opacity:.42}
+  .r-date{width:46px;color:var(--sub);font-size:11px;flex-shrink:0;line-height:1.3}
+  .r-bank{color:var(--brand);font-size:9px;opacity:.85}
+  .r-amount{font-weight:800;width:52px;flex-shrink:0}
+  .r-cond{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+  .rc1{color:var(--sub);font-size:10px;white-space:nowrap}
+  .rc2{font-size:9px;white-space:nowrap}
+  .mat-soon{color:var(--orange);font-weight:700}
+  .mat-far{color:var(--sub)}
+  .mat-past{color:#9aa3b2}
+  .r-int{color:var(--green);font-size:11px;font-weight:700;flex-shrink:0}
+  .r-mode{border:none;border-radius:6px;font-size:10px;font-weight:700;padding:3px 5px;cursor:pointer;flex-shrink:0;line-height:1}
+  .r-mode.renew{background:#eaf0ff;color:var(--brand)}
+  .r-mode.take{background:#fff0e8;color:var(--orange)}
+  .r-del{width:22px;height:22px;border:none;background:#f1f3f8;border-radius:50%;color:#9aa3b2;font-size:10px;cursor:pointer;flex-shrink:0;line-height:1}
+  .empty{text-align:center;color:var(--sub);font-size:12px;padding:22px 0}
+  .pie-wrap{display:flex;align-items:center;gap:10px;padding:12px}
+  .pie-chart{width:180px;height:180px;flex-shrink:0}
+  .pie-chart svg{width:100%;height:100%}
+  .pie-legend{flex:1;min-width:0}
+  .lg{display:grid;grid-template-columns:8px 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;margin-bottom:8px}
+  .lg i{width:8px;height:8px;border-radius:2px;grid-row:1/3}
+  .lg .ln{font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lg .lp{font-size:10px;font-weight:700;color:var(--brand);text-align:right}
+  .lg .lv{grid-column:2/4;font-size:9.5px;color:var(--sub)}
+  .add-btn{width:100%;padding:13px;border:none;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 6px 16px rgba(67,97,238,.28);cursor:pointer;flex-shrink:0}
+  .add-btn:active{transform:scale(.99)}
+  .overlay{position:fixed;inset:0;background:rgba(20,28,45,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:11;max-width:480px;margin:0 auto;max-height:92dvh;overflow-y:auto}
+  .sheet.show{transform:translateY(0)}
+  .sheet-title{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .sheet-title span{font-size:11px;color:var(--sub);font-weight:400}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:11px;color:var(--sub);margin-bottom:4px}
+  .field input{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#f8f9fc;font-size:14px;outline:none;color:var(--ink)}
+  .field input:focus{border-color:var(--brand);background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .seg-btn{padding:9px;border:1px solid var(--line);border-radius:9px;background:#f8f9fc;color:var(--sub);font-size:12px;cursor:pointer}
+  .seg-btn.active{background:#eaf0ff;border-color:var(--brand);color:var(--brand);font-weight:700}
+  .sheet-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
+  .btn-ghost,.btn-primary{padding:12px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn-ghost{background:#f1f3f8;color:#6b7484}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 5px 14px rgba(67,97,238,.28)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">💰</div>
+    <div>
+      <div class="title">存款进度追踪</div>
+      <div class="subtitle">本金 + 利息，实时查看目标进度</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="set-row">
+      <div class="set-label">存款目标<small>想存到多少钱</small></div>
+      <div class="input-wrap">
+        <input id="targetInput" type="number" inputmode="decimal" min="1" step="1">
+        <span class="unit">万元</span>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="set-label">起始日期<small>从何时开始存</small></div>
+      <div class="input-wrap">
+        <input id="startInput" type="date">
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">当前总存款（本金 + 到今天利息）</div>
+      <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
+      <div class="breakdown" id="breakdown">本金 0.0万 + 利息 0.0万</div>
+      <div class="bar"><div class="bar-in" id="bar"></div></div>
+      <div class="bar-meta"><span id="targetLbl">目标 300万</span><span class="pct" id="pct">0.0%</span></div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-col">
+        <div class="card-title">每月可得利息</div>
+        <div class="big green" id="monthly">¥0</div>
+        <div class="stat-foot">按当前本金估算</div>
+      </div>
+      <div class="stat-col">
+        <div class="card-title">存款速度（月均）</div>
+        <div class="big brand" id="speed">0.0万</div>
+        <div class="stat-foot forward" id="eta">预计还需 —</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab active" id="tabList">明细</button>
+      <button class="tab" id="tabPie">银行占比</button>
+      <button class="tab" id="tabChart">到期分布</button>
+    </div>
+    <button class="sortbtn" id="sortBtn" title="切换排序">排序:存入</button>
+    <select class="rangesel" id="rangeSel" title="图表时间范围" style="display:none">
+      <option value="1">1年</option>
+      <option value="2">2年</option>
+      <option value="3">3年</option>
+      <option value="5" selected>5年</option>
+      <option value="10">10年</option>
+    </select>
+  </div>
+  <div class="list" id="list"></div>
+
+  <button class="add-btn" id="addBtn">＋ 添加一笔存款</button>
+</div>
+
+<datalist id="bankList"></datalist>
+
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-title" id="sheetTitle">添加存款 <span>日期、银行、金额、利率、存期、到期方式</span></div>
+  <div class="field">
+    <label>存款日期</label>
+    <input id="inDate" type="date">
+  </div>
+  <div class="field">
+    <label>存款银行（可下拉选已填过的）</label>
+    <input id="inBank" type="text" list="bankList" placeholder="如 工商银行、招商银行" maxlength="12" autocomplete="off">
+  </div>
+  <div class="grid2">
+    <div class="field">
+      <label>金额（万元）</label>
+      <input id="inAmount" type="number" inputmode="decimal" placeholder="如 100" min="0" step="0.1">
+    </div>
+    <div class="field">
+      <label>首期年利率（%）</label>
+      <input id="inRate" type="number" inputmode="decimal" placeholder="如 2.5" min="0" step="0.01">
+    </div>
+  </div>
+  <div class="field">
+    <label>存期（年）</label>
+    <input id="inYears" type="number" inputmode="decimal" placeholder="如 3" min="0" step="0.5">
+  </div>
+  <div class="field">
+    <label>到期处理方式</label>
+    <div class="seg">
+      <button class="seg-btn active" id="segRenew" type="button">自动转存</button>
+      <button class="seg-btn" id="segTake" type="button">到期取出</button>
+    </div>
+  </div>
+  <div class="field" id="renewField">
+    <label>续存方式（到期后怎么继续存）</label>
+    <div class="seg">
+      <button class="seg-btn active" id="segCompound" type="button">本息一起续存</button>
+      <button class="seg-btn" id="segPrincipal" type="button">只续本金·利息取出</button>
+    </div>
+  </div>
+  <div class="field" id="renewRateField">
+    <label>续存年利率（%，默认同上）</label>
+    <input id="inRenewRate" type="number" inputmode="decimal" placeholder="如 2.5" min="0" step="0.01">
+  </div>
+  <div class="sheet-actions">
+    <button class="btn-ghost" id="cancelBtn">取消</button>
+    <button class="btn-primary" id="saveBtn">保存</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY='deposit_tracker_v2';
+  var MS_YEAR=365*86400000;
+  var MONTH=30.44*86400000;
+  var COLORS=['#4361ee','#12a877','#e8792b','#9b5de5','#f4a261','#2a9d8f','#e63946','#8d99ae'];
+  var DEFAULT={target:300,startDate:'2025-01-01',records:[
+    {id:1,date:'2025-01-01',amount:100,rate:2.5,years:3,autoRenew:true,renewRate:2.5,bank:'工商银行'},
+    {id:2,date:'2025-06-01',amount:80,rate:3,years:5,autoRenew:true,renewRate:3,bank:'建设银行'},
+    {id:3,date:'2026-06-01',amount:30,rate:1.9,years:1,autoRenew:true,renewRate:1.9,bank:'招商银行'},
+    {id:4,date:'2026-03-15',amount:20,rate:2.0,years:2,autoRenew:false,renewRate:2.0,bank:'中国银行'},
+    {id:5,date:'2026-09-01',amount:40,rate:1.8,years:3,autoRenew:true,renewMode:'principal',renewRate:1.8,bank:'农业银行'},
+    {id:6,date:'2026-04-01',amount:15,rate:1.5,years:2,autoRenew:true,renewMode:'compound',renewRate:1.5,bank:'交通银行'}
+  ]};
+  var state;
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){state=JSON.parse(raw);}
+    else{
+      // 迁移旧版数据：若旧数据被用户改过（记录数或银行非原始两条示例）则保留，否则用新示例
+      var old=localStorage.getItem('deposit_tracker_v1'),useNew=true;
+      if(old){try{
+        var o=JSON.parse(old);
+        if(o&&Array.isArray(o.records)){
+          var changed=o.records.length!==2||o.records.some(function(r){
+            return r.bank&&r.bank!=='工商银行'&&r.bank!=='建设银行';
+          });
+          if(changed){state=o;useNew=false;}
+        }
+      }catch(e2){}}
+      if(useNew)state=JSON.parse(JSON.stringify(DEFAULT));
+    }
+  }catch(e){state=JSON.parse(JSON.stringify(DEFAULT));}
+  if(!state||!Array.isArray(state.records)){state=JSON.parse(JSON.stringify(DEFAULT));}
+  if(!state.startDate)state.startDate='2025-01-01';
+  if(typeof state.chartYears!=='number')state.chartYears=5;
+  state.records.forEach(function(r){
+    if(typeof r.autoRenew!=='boolean')r.autoRenew=true;
+    if(typeof r.renewRate!=='number')r.renewRate=r.rate;
+    if(r.renewMode!=='principal')r.renewMode='compound';
+    if(typeof r.bank!=='string')r.bank='';
+  });
+
+  var $=function(id){return document.getElementById(id);};
+  var curTab='list',curSort='date',curResults=[];
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function fmtWan(v){return v.toFixed(1);}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+  // 计算一条存款在当前时刻的价值
+  function calcRecord(r,now){
+    var start=new Date(r.date+'T00:00:00');
+    if(isNaN(start.getTime())||start.getTime()>=now.getTime()){
+      return {total:r.amount,interest:0,monthly:r.amount*r.rate/100/12,taken:false};
+    }
+    var termMs=r.years*MS_YEAR;
+    var elapsed=now.getTime()-start.getTime();
+
+    if(!r.autoRenew){
+      if(elapsed>=termMs)return {total:0,interest:0,monthly:0,taken:true};
+      var yr=elapsed/MS_YEAR;
+      return {total:r.amount*(1+r.rate/100*yr),interest:r.amount*r.rate/100*yr,
+              monthly:r.amount*r.rate/100/12,taken:false};
+    }
+
+    var isPrincipal=r.renewMode==='principal'; // 本金续存、利息取出
+    var principal=r.amount;
+    var periodStart=r.amount;
+    var periodRate=r.rate;
+    var t=start.getTime();
+    var guard=0;
+    while(guard<200){
+      var periodEnd=t+termMs;
+      if(now.getTime()>=periodEnd){
+        var earned=periodStart*periodRate/100*r.years;
+        principal=periodStart+earned;
+        t=periodEnd;
+        if(isPrincipal){ periodStart=r.amount; } // 只续本金，利息取出不滚入
+        else{ periodStart=principal; }           // 本息一起续存
+        periodRate=r.renewRate;
+        guard++;
+      }else{
+        principal=periodStart*(1+periodRate/100*((now.getTime()-t)/MS_YEAR));
+        break;
+      }
+    }
+    return {total:principal,interest:principal-r.amount,
+            monthly:periodStart*periodRate/100/12,taken:false};
+  }
+
+  // 下一次到期（转存）时间
+  function maturityTime(r){
+    var s=new Date(r.date+'T00:00:00').getTime();
+    var term=r.years*MS_YEAR;
+    if(isNaN(s))return 0;
+    if(term<=0)return s;
+    var n=r.autoRenew?Math.max(1,Math.ceil((Date.now()-s)/term)):1;
+    return s+term*n;
+  }
+
+  function updateBankList(){
+    var banks=[];
+    state.records.forEach(function(r){
+      if(r.bank&&banks.indexOf(r.bank)<0)banks.push(r.bank);
+    });
+    $('bankList').innerHTML=banks.map(function(b){return '<option value="'+esc(b)+'">';}).join('');
+  }
+
+  // 生成所有未来到期事件：一笔存款按存期滚动，转存的后续期标为 virtual
+  // 返回 [{time, bank, amount, virtual, color, r}]
+  function buildMaturityEvents(){
+    var now=Date.now();
+    var horizon=now+state.chartYears*MS_YEAR;
+    var bankColor={};
+    var seen=[];
+    state.records.forEach(function(r){
+      var b=r.bank||'未填写';
+      if(seen.indexOf(b)<0){seen.push(b);bankColor[b]=COLORS[(seen.length-1)%COLORS.length];}
+    });
+    var events=[];
+    state.records.forEach(function(r){
+      var s=new Date(r.date+'T00:00:00').getTime();
+      if(isNaN(s))return;
+      var term=r.years*MS_YEAR;
+      if(term<=0)return;
+      var bank=r.bank||'未填写';
+      var principal=r.amount,rate=r.rate,t=s,period=0,guard=0;
+      while(guard<400){
+        var end=t+term;
+        var payout=principal*(1+rate/100*r.years); // 该期到期的本息
+        if(end>now&&end<=horizon){
+          events.push({time:end,bank:bank,amount:payout,virtual:period>0});
+        }
+        if(end>horizon)break;
+        if(!r.autoRenew)break; // 到期取出：只有第一期，不再滚动
+        if(r.renewMode==='principal'){ principal=r.amount; } // 本金续存，利息取出不滚入
+        else{ principal=payout; }                              // 本息一起续存
+        t=end;rate=r.renewRate;period++;guard++;
+      }
+    });
+    events.forEach(function(e){e.color=bankColor[e.bank]||'#8d99ae';});
+    return events;
+  }
+
+  // 时间轴图：横轴=距今天月数，纵轴=金额（万元），按银行分色堆叠，首期实线/转存期虚线
+  function buildChartView(){
+    var events=buildMaturityEvents();
+    var head='<div class="chart-wrap"><div class="chart-title">未来到期金额 · 每月一格 · 纵轴金额(万元)</div>';
+    if(!events.length)return head+'<div class="empty">未来 '+state.chartYears+' 年内没有到期存款<br><span style="font-size:9px">试试切换右上方时间范围，或添加带存期的存款</span></div></div>';
+
+    var now=Date.now();
+    var maxMonth=Math.max(1,state.chartYears*12);
+    // 按月分组，组内按银行+virtual 堆叠
+    var groups={};
+    events.forEach(function(e){
+      var m=Math.max(1,Math.round((e.time-now)/MONTH));
+      if(m>maxMonth)m=maxMonth;
+      if(!groups[m])groups[m]={total:0,segs:[]};
+      groups[m].total+=e.amount;
+      groups[m].segs.push(e);
+    });
+    var months=Object.keys(groups).map(function(k){return +k;}).sort(function(a,b){return a-b;});
+    var banks=[];
+    events.forEach(function(e){if(banks.indexOf(e.bank)<0)banks.push(e.bank);});
+
+    var W=340,H=188,padL=27,padR=8,padT=8,padB=22;
+    var pw=W-padL-padR,ph=H-padT-padB;
+    var maxStack=0;
+    months.forEach(function(m){maxStack=Math.max(maxStack,groups[m].total);});
+    // 纵轴上界取整到"好看"的数：1/2/2.5/5 ×10^n
+    var yMax=niceCeil(maxStack*1.08);
+    function niceCeil(v){
+      if(v<=0)return 1;
+      var exp=Math.floor(Math.log(v)/Math.LN10),base=Math.pow(10,exp),n=v/base;
+      var m=n<=1?1:n<=1.2?1.2:n<=1.5?1.5:n<=2?2:n<=2.5?2.5:n<=3?3:n<=4?4:n<=5?5:n<=6?6:n<=8?8:10;
+      return m*base;
+    }
+    function X(m){return padL+m/maxMonth*pw;}
+    function Y(v){return padT+ph-v/yMax*ph;}
+
+    var svg='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">';
+    // 纵轴网格 + 标签
+    for(var i=0;i<=4;i++){
+      var val=yMax*i/4,y=Y(val);
+      svg+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="#eef1f8" stroke-width="1"/>';
+      svg+='<text x="'+(padL-3)+'" y="'+(y+3)+'" text-anchor="end" font-size="8.5" fill="#8b95a7">'+(+val.toFixed(1))+'</text>';
+    }
+    // 横轴刻度：以月为粒度（1年内按季度、2年内按半年、更长按年）
+    var tickStep=state.chartYears<=1?3:(state.chartYears<=2?6:12);
+    for(var mk=0;mk<=maxMonth;mk+=tickStep){
+      var x=X(mk);
+      var lbl=mk===0?'现在':(mk%12===0?(mk/12)+'年':mk+'月');
+      svg+='<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="8.5" fill="#8b95a7">'+lbl+'</text>';
+    }
+    // 细线柱：每根柱宽 = 一个自然月的像素宽，月份对齐，连续月份无缝连成面积图
+    var monthW=pw/maxMonth;
+    months.forEach(function(m){
+      // 该月所在格的左边界（第 m 格：从 X(m-1) 到 X(m)）
+      var x0=padL+((m-1)/maxMonth)*pw,acc=0;
+      groups[m].segs.forEach(function(e){
+        var h=e.amount/yMax*ph;
+        var yTop=Y(acc+e.amount);
+        // 首期实色；转存期用浅色（半透明），不加虚框，避免细柱变方框
+        svg+='<rect x="'+(+x0.toFixed(2))+'" y="'+(+yTop.toFixed(2))+'" width="'+(+monthW.toFixed(2))+'" height="'+(+Math.max(0.8,h).toFixed(2))+'" fill="'+e.color+'" fill-opacity="'+(e.virtual?0.32:0.9)+'"/>';
+        acc+=e.amount;
+      });
+    });
+    svg+='</svg>';
+
+    var legend=banks.map(function(b){
+      var c='#8d99ae';events.forEach(function(e){if(e.bank===b)c=e.color;});
+      return '<span class="cl-item"><i style="background:'+c+'"></i>'+esc(b)+'</span>';
+    }).join('');
+    var note='<div class="cl-note"><span class="solid-key"></span>首期到期（深色）<span class="dash-key"></span>转存后再次到期（浅色推算）· 每月一格，连续月份连成面积</div>';
+    return head+svg+'<div class="chart-legend">'+legend+'</div>'+note+'</div>';
+  }
+
+  function buildPieView(){
+    var map={};
+    curResults.forEach(function(c,i){
+      if(c.taken)return;
+      var b=state.records[i].bank||'未填写';
+      map[b]=(map[b]||0)+c.total;
+    });
+    var keys=Object.keys(map);
+    if(!keys.length)return '<div class="empty">暂无存款数据</div>';
+    keys.sort(function(a,b){return map[b]-map[a];});
+    var sum=0;keys.forEach(function(k){sum+=map[k];});
+    var data=keys.map(function(k,i){return {name:k,value:map[k],color:COLORS[i%COLORS.length]};});
+
+    var cx=100,cy=100,r=80,angle=-Math.PI/2,paths='';
+    data.forEach(function(d){
+      var frac=sum>0?d.value/sum:0;
+      var a2=angle+frac*Math.PI*2;
+      if(frac>=0.9999){
+        paths+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+d.color+'"/>';
+      }else{
+        var x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle);
+        var x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+        var large=frac>0.5?1:0;
+        paths+='<path d="M'+cx+' '+cy+' L'+x1+' '+y1+' A'+r+' '+r+' 0 '+large+' 1 '+x2+' '+y2+' Z" fill="'+d.color+'"/>';
+      }
+      angle=a2;
+    });
+    var svg='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">'+paths+
+      '<circle cx="100" cy="100" r="47" fill="#fff"/>'+
+      '<text x="100" y="95" text-anchor="middle" font-size="10" fill="#8b95a7">总额</text>'+
+      '<text x="100" y="113" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2432">'+fmtWan(sum)+'万</text>'+
+      '</svg>';
+    var legend=data.map(function(d){
+      var pct=sum>0?(d.value/sum*100):0;
+      return '<div class="lg"><i style="background:'+d.color+'"></i>'+
+        '<span class="ln">'+esc(d.name)+'</span><span class="lp">'+pct.toFixed(1)+'%</span>'+
+        '<span class="lv">'+fmtWan(d.value)+'万元</span></div>';
+    }).join('');
+    return '<div class="pie-wrap"><div class="pie-chart">'+svg+'</div><div class="pie-legend">'+legend+'</div></div>';
+  }
+
+  function buildListView(){
+    var items=state.records.map(function(r,i){return {r:r,c:curResults[i],i:i};});
+    if(curSort==='maturity'){
+      items.sort(function(a,b){
+        if(a.c.taken!==b.c.taken)return a.c.taken?1:-1;
+        return maturityTime(a.r)-maturityTime(b.r);
+      });
+    }else{
+      items.sort(function(a,b){return new Date(a.r.date)-new Date(b.r.date);});
+    }
+    if(!items.length)return '<div class="empty">暂无记录，点下方按钮添加第一笔存款</div>';
+    return items.map(function(it){
+      var r=it.r,c=it.c;
+      var p=r.date.split('-');
+      var rateText=r.autoRenew&&r.renewRate!==r.rate?(r.rate+'→'+r.renewRate+'%'):(r.rate+'%');
+      var modeCls=r.autoRenew?'renew':'take';
+      var modeTxt=!r.autoRenew?'取':(r.renewMode==='principal'?'本续':'续');
+      var modeTitle=!r.autoRenew?'到期取出':(r.renewMode==='principal'?'本金续存·利息取出':'本息一起续存');
+      var mat=maturityTime(r);
+      var days=Math.ceil((mat-Date.now())/86400000);
+      var d=new Date(mat);
+      var matTxt=c.taken?'已到期':(days<0?'已到期':(days<=90?('到期 '+(d.getMonth()+1)+'/'+d.getDate()):('到期 '+(d.getFullYear()%100)+'/'+(d.getMonth()+1))));
+      var matCls=c.taken||days<0?'mat-past':(days<=90?'mat-soon':'mat-far');
+      return '<div class="row'+(c.taken?' taken':'')+'" data-row="'+r.id+'">'+
+        '<span class="r-date">'+(+p[1])+'月'+(+p[2])+'日'+(r.bank?'<br><span class="r-bank">'+esc(r.bank)+'</span>':'')+'</span>'+
+        '<span class="r-amount">'+(c.taken?'—':r.amount+'万')+'</span>'+
+        '<span class="r-cond"><span class="rc1">'+rateText+'·'+r.years+'年</span><span class="rc2 '+matCls+'">'+matTxt+'</span></span>'+
+        '<span class="r-int">'+(c.taken?'已取出':'+'+c.interest.toFixed(1)+'万')+'</span>'+
+        '<button class="r-mode '+modeCls+'" data-mode="'+r.id+'" title="'+modeTitle+'（点击编辑）">'+modeTxt+'</button>'+
+        '<button class="r-del" data-id="'+r.id+'">✕</button>'+
+      '</div>';
+    }).join('');
+  }
+
+  function renderList(){
+    $('sortBtn').style.display=curTab==='list'?'':'none';
+    $('rangeSel').style.display=curTab==='chart'?'':'none';
+    if(curTab==='pie')$('list').innerHTML=buildPieView();
+    else if(curTab==='chart')$('list').innerHTML=buildChartView();
+    else $('list').innerHTML=buildListView();
+  }
+
+  function display(){
+    var now=new Date();
+    var total=0,principalShown=0,monthly=0;
+    curResults=state.records.map(function(r){return calcRecord(r,now);});
+    curResults.forEach(function(c,i){
+      total+=c.total;
+      monthly+=c.monthly;
+      if(!c.taken)principalShown+=state.records[i].amount;
+    });
+    var interest=Math.max(0,total-principalShown);
+    var pct=state.target>0?total/state.target*100:0;
+    $('total').textContent=total.toFixed(3);
+    $('breakdown').textContent='本金 '+fmtWan(principalShown)+'万 + 利息 '+fmtWan(interest)+'万';
+    $('pct').textContent=pct.toFixed(3)+'%';
+    $('bar').style.width=Math.min(100,pct)+'%';
+    $('targetLbl').textContent='目标 '+state.target+'万';
+    $('monthly').textContent='¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
+
+    var st=new Date(state.startDate+'T00:00:00');
+    var days=isNaN(st.getTime())?0:Math.max(0,(now.getTime()-st.getTime())/86400000);
+    var months=days/30.44;
+    var periodPrincipal=0;
+    state.records.forEach(function(r){
+      var d=new Date(r.date+'T00:00:00');
+      if(!isNaN(d.getTime())&&d>=st&&d<=now)periodPrincipal+=r.amount;
+    });
+    var speed=months>0?periodPrincipal/months:0; // 万元/月
+    $('speed').textContent=(speed*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'元';
+    var remaining=state.target-total;
+    if(remaining<=0){
+      $('eta').textContent='已达成目标 🎉';
+    }else if(months<0.5||speed<=0){
+      $('eta').textContent='预计还需 —';
+    }else{
+      var need=remaining/speed; // 月
+      var yy=Math.floor(need/12), mm=Math.round(need-yy*12);
+      if(mm>=12){yy+=1;mm-=12;}
+      var txt;
+      if(yy<=0&&mm<=0)txt='不到 1 个月';
+      else if(yy<=0)txt=mm+' 个月';
+      else txt=yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
+      $('eta').textContent='还需 '+txt;
+    }
+
+    updateBankList();
+    renderList();
+    save();
+  }
+
+  $('targetInput').value=state.target;
+  $('targetInput').addEventListener('input',function(e){
+    var v=parseFloat(e.target.value);
+    if(v>0){state.target=v;display();}
+  });
+  $('startInput').value=state.startDate;
+  $('startInput').addEventListener('change',function(e){
+    if(e.target.value){state.startDate=e.target.value;display();}
+  });
+  function switchTab(tab){
+    curTab=tab;
+    ['List','Pie','Chart'].forEach(function(k){$('tab'+k).classList.toggle('active',k===tab[0].toUpperCase()+tab.slice(1));});
+    renderList();
+  }
+  $('tabList').addEventListener('click',function(){switchTab('list');});
+  $('tabPie').addEventListener('click',function(){switchTab('pie');});
+  $('tabChart').addEventListener('click',function(){switchTab('chart');});
+  $('rangeSel').value=state.chartYears;
+  $('rangeSel').addEventListener('change',function(e){
+    state.chartYears=parseInt(e.target.value,10)||5;
+    if(curTab==='chart')renderList();
+    save();
+  });
+  $('sortBtn').addEventListener('click',function(){
+    curSort=curSort==='date'?'maturity':'date';
+    $('sortBtn').textContent=curSort==='date'?'排序:存入':'排序:到期';
+    renderList();
+  });
+  $('list').addEventListener('click',function(e){
+    // 删除按钮：只删除，不进入编辑
+    if(e.target.classList.contains('r-del')){
+      e.stopPropagation();
+      var id=Number(e.target.getAttribute('data-id'));
+      state.records=state.records.filter(function(r){return r.id!==id;});
+      display();
+      return;
+    }
+    // 点击行内任意位置 → 进入编辑
+    var row=e.target;
+    while(row&&!row.getAttribute('data-row')){
+      if(row===$('list'))return;
+      row=row.parentNode;
+    }
+    if(row&&row.getAttribute('data-row')){
+      var rid=Number(row.getAttribute('data-row'));
+      var rec=state.records.filter(function(r){return r.id===rid;})[0];
+      if(rec)openSheet(rec);
+    }
+  });
+
+  var editingId=null;
+  var formMode=true;      // 是否自动转存
+  var formRenewMode='compound'; // compound 本息续存 / principal 本金续存
+  function setFormMode(v){
+    formMode=v;
+    $('segRenew').classList.toggle('active',v);
+    $('segTake').classList.toggle('active',!v);
+    $('renewField').style.display=v?'':'none';
+    $('renewRateField').style.display=v?'':'none';
+  }
+  function setRenewMode(m){
+    formRenewMode=m;
+    $('segCompound').classList.toggle('active',m==='compound');
+    $('segPrincipal').classList.toggle('active',m==='principal');
+  }
+  $('segRenew').addEventListener('click',function(){setFormMode(true);});
+  $('segTake').addEventListener('click',function(){setFormMode(false);});
+  $('segCompound').addEventListener('click',function(){setRenewMode('compound');});
+  $('segPrincipal').addEventListener('click',function(){setRenewMode('principal');});
+  $('inRate').addEventListener('input',function(){
+    if(editingId===null)$('inRenewRate').value=$('inRate').value;
+  });
+
+  function openSheet(record){
+    editingId=record?record.id:null;
+    if(record){
+      $('sheetTitle').childNodes[0].nodeValue='编辑存款 ';
+      $('inDate').value=record.date;
+      $('inBank').value=record.bank||'';
+      $('inAmount').value=record.amount;
+      $('inRate').value=record.rate;
+      $('inYears').value=record.years;
+      $('inRenewRate').value=record.renewRate;
+      setRenewMode(record.renewMode==='principal'?'principal':'compound');
+      setFormMode(record.autoRenew);
+      $('saveBtn').textContent='保存修改';
+    }else{
+      var t=new Date();
+      var local=new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      $('sheetTitle').childNodes[0].nodeValue='添加存款 ';
+      $('inDate').value=local;
+      $('inBank').value='';
+      $('inAmount').value='';$('inRate').value='';$('inYears').value='';
+      $('inRenewRate').value='';
+      setRenewMode('compound');
+      setFormMode(true);
+      $('saveBtn').textContent='保存';
+    }
+    $('overlay').classList.add('show');$('sheet').classList.add('show');
+    setTimeout(function(){ $('inAmount').focus(); },320);
+  }
+  function closeSheet(){$('overlay').classList.remove('show');$('sheet').classList.remove('show');}
+  $('addBtn').addEventListener('click',function(){openSheet(null);});
+  $('cancelBtn').addEventListener('click',closeSheet);
+  $('overlay').addEventListener('click',closeSheet);
+  $('saveBtn').addEventListener('click',function(){
+    var date=$('inDate').value;
+    var amount=parseFloat($('inAmount').value);
+    var rate=parseFloat($('inRate').value);
+    var years=parseFloat($('inYears').value);
+    var renewRate=formMode?parseFloat($('inRenewRate').value):rate;
+    if(!date||!(amount>0)||!(rate>=0)||!(years>0)){alert('请填写完整：日期、金额(>0)、利率(≥0)、存期(>0)');return;}
+    if(formMode&&!(renewRate>=0))renewRate=rate;
+    var bank=$('inBank').value.trim();
+    var obj={id:editingId!==null?editingId:Date.now(),date:date,amount:amount,rate:rate,years:years,autoRenew:formMode,renewMode:formRenewMode,renewRate:renewRate,bank:bank};
+    if(editingId!==null){
+      state.records=state.records.map(function(r){return r.id===editingId?obj:r;});
+    }else{
+      state.records.push(obj);
+    }
+    closeSheet();display();
+  });
+
+  display();
+})();
+</script>
+</body>
+</html>
