@@ -54,10 +54,14 @@
   .card-title{font-size:11px;color:var(--sub);font-weight:600}
   .big{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
   .big .unit{font-size:13px;font-weight:600;color:var(--sub);margin-left:3px;letter-spacing:0}
-  .bar{height:9px;background:#eef1f8;border-radius:9px;overflow:hidden;margin-top:8px}
-  .bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-  .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:5px}
+  .bar{height:8px;background:#eef1f8;border-radius:8px;overflow:hidden;margin-top:7px}
+  .bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:8px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .bar.final{background:#e7f5ef}
+  .bar-in.final{background:linear-gradient(90deg,var(--green),#3ec99a)}
+  .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:4px}
   .bar-meta .pct{color:var(--brand);font-weight:800;font-size:12px}
+  .bar-meta .pct.green{color:var(--green)}
+  .prog+.prog{margin-top:6px}
   .stat-card{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .stat-col+.stat-col{border-left:1px solid var(--line);padding-left:10px}
   .stat-col .big{font-size:21px;margin-top:3px}
@@ -172,8 +176,14 @@
     <div class="card">
       <div class="card-title">当前总存款（本金 + 到今天利息）</div>
       <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
-      <div class="bar"><div class="bar-in" id="bar"></div></div>
-      <div class="bar-meta"><span id="targetLbl">当前目标 300万</span><span class="pct" id="pct">0.0%</span></div>
+      <div class="prog">
+        <div class="bar"><div class="bar-in" id="bar"></div></div>
+        <div class="bar-meta"><span id="targetLbl">当前目标 50万</span><span class="pct" id="pct">0.0%</span></div>
+      </div>
+      <div class="prog">
+        <div class="bar final"><div class="bar-in final" id="barFinal"></div></div>
+        <div class="bar-meta"><span id="finalTargetLbl">最终目标 300万</span><span class="pct green" id="pctFinal">0.0%</span></div>
+      </div>
     </div>
     <div class="card stat-card">
       <div class="stat-col">
@@ -570,10 +580,14 @@
       monthly+=c.monthly;
     });
     var pct=state.target>0?total/state.target*100:0;
+    var pctFinal=state.finalTarget>0?total/state.finalTarget*100:0;
     $('total').textContent=total.toFixed(3);
     $('pct').textContent=pct.toFixed(3)+'%';
     $('bar').style.width=Math.min(100,pct)+'%';
     $('targetLbl').textContent='当前目标 '+state.target+'万';
+    $('pctFinal').textContent=pctFinal.toFixed(3)+'%';
+    $('barFinal').style.width=Math.min(100,pctFinal)+'%';
+    $('finalTargetLbl').textContent='最终目标 '+state.finalTarget+'万';
     $('monthly').textContent='¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
 
     var st=new Date(state.startDate+'T00:00:00');
