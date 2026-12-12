@@ -43,11 +43,17 @@
   .input-wrap input{font-size:23px;font-weight:800;width:92px;border:none;outline:none;text-align:right;color:var(--brand);background:transparent;letter-spacing:-.5px}
   .input-wrap input[type=date]{font-size:13px;width:128px;color:var(--ink);font-weight:600;letter-spacing:0}
   .input-wrap .unit{font-size:12px;color:var(--sub)}
+  .set-row.goals{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+  .goal-col{min-width:0}
+  .goal-col .set-label{font-size:12px}
+  .goal-col .input-wrap{margin-top:4px;gap:3px}
+  .goal-col .input-wrap input{width:78px;font-size:21px;text-align:left}
+  .goal-col.goal-final .input-wrap{justify-content:flex-end}
+  .goal-col.goal-final .input-wrap input{text-align:right;color:var(--green)}
   .cards{display:flex;flex-direction:column;gap:9px;flex-shrink:0}
   .card-title{font-size:11px;color:var(--sub);font-weight:600}
   .big{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
   .big .unit{font-size:13px;font-weight:600;color:var(--sub);margin-left:3px;letter-spacing:0}
-  .breakdown{font-size:10.5px;color:var(--sub);margin-top:2px}
   .bar{height:9px;background:#eef1f8;border-radius:9px;overflow:hidden;margin-top:8px}
   .bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
   .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:5px}
@@ -138,11 +144,20 @@
   </div>
 
   <div class="card">
-    <div class="set-row">
-      <div class="set-label">存款目标<small>想存到多少钱</small></div>
-      <div class="input-wrap">
-        <input id="targetInput" type="number" inputmode="decimal" min="1" step="1">
-        <span class="unit">万元</span>
+    <div class="set-row goals">
+      <div class="goal-col">
+        <div class="set-label">当前目标<small>先冲这个小目标</small></div>
+        <div class="input-wrap">
+          <input id="targetInput" type="number" inputmode="decimal" min="1" step="1">
+          <span class="unit">万元</span>
+        </div>
+      </div>
+      <div class="goal-col goal-final">
+        <div class="set-label">最终目标<small>最终想存到</small></div>
+        <div class="input-wrap">
+          <input id="finalTargetInput" type="number" inputmode="decimal" min="1" step="1">
+          <span class="unit">万元</span>
+        </div>
       </div>
     </div>
     <div class="set-row">
@@ -157,9 +172,8 @@
     <div class="card">
       <div class="card-title">当前总存款（本金 + 到今天利息）</div>
       <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
-      <div class="breakdown" id="breakdown">本金 0.0万 + 利息 0.0万</div>
       <div class="bar"><div class="bar-in" id="bar"></div></div>
-      <div class="bar-meta"><span id="targetLbl">目标 300万</span><span class="pct" id="pct">0.0%</span></div>
+      <div class="bar-meta"><span id="targetLbl">当前目标 300万</span><span class="pct" id="pct">0.0%</span></div>
     </div>
     <div class="card stat-card">
       <div class="stat-col">
@@ -252,7 +266,7 @@
   var MS_YEAR=365*86400000;
   var MONTH=30.44*86400000;
   var COLORS=['#4361ee','#12a877','#e8792b','#9b5de5','#f4a261','#2a9d8f','#e63946','#8d99ae'];
-  var DEFAULT={target:300,startDate:'2025-01-01',records:[
+  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',records:[
     {id:1,date:'2025-01-01',amount:100,rate:2.5,years:3,autoRenew:true,renewRate:2.5,bank:'工商银行'},
     {id:2,date:'2025-06-01',amount:80,rate:3,years:5,autoRenew:true,renewRate:3,bank:'建设银行'},
     {id:3,date:'2026-06-01',amount:30,rate:1.9,years:1,autoRenew:true,renewRate:1.9,bank:'招商银行'},
@@ -281,6 +295,7 @@
   }catch(e){state=JSON.parse(JSON.stringify(DEFAULT));}
   if(!state||!Array.isArray(state.records)){state=JSON.parse(JSON.stringify(DEFAULT));}
   if(!state.startDate)state.startDate='2025-01-01';
+  if(typeof state.finalTarget!=='number')state.finalTarget=Math.max(300,state.target||0);
   if(typeof state.chartYears!=='number')state.chartYears=5;
   state.records.forEach(function(r){
     if(typeof r.autoRenew!=='boolean')r.autoRenew=true;
@@ -548,20 +563,17 @@
 
   function display(){
     var now=new Date();
-    var total=0,principalShown=0,monthly=0;
+    var total=0,monthly=0;
     curResults=state.records.map(function(r){return calcRecord(r,now);});
-    curResults.forEach(function(c,i){
+    curResults.forEach(function(c){
       total+=c.total;
       monthly+=c.monthly;
-      if(!c.taken)principalShown+=state.records[i].amount;
     });
-    var interest=Math.max(0,total-principalShown);
     var pct=state.target>0?total/state.target*100:0;
     $('total').textContent=total.toFixed(3);
-    $('breakdown').textContent='本金 '+fmtWan(principalShown)+'万 + 利息 '+fmtWan(interest)+'万';
     $('pct').textContent=pct.toFixed(3)+'%';
     $('bar').style.width=Math.min(100,pct)+'%';
-    $('targetLbl').textContent='目标 '+state.target+'万';
+    $('targetLbl').textContent='当前目标 '+state.target+'万';
     $('monthly').textContent='¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
 
     var st=new Date(state.startDate+'T00:00:00');
@@ -599,6 +611,11 @@
   $('targetInput').addEventListener('input',function(e){
     var v=parseFloat(e.target.value);
     if(v>0){state.target=v;display();}
+  });
+  $('finalTargetInput').value=state.finalTarget;
+  $('finalTargetInput').addEventListener('input',function(e){
+    var v=parseFloat(e.target.value);
+    if(v>0){state.finalTarget=v;display();}
   });
   $('startInput').value=state.startDate;
   $('startInput').addEventListener('change',function(e){
