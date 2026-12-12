@@ -1,5 +1,13 @@
 # 存款进度追踪
 
+<p align="center">
+  <img src="screenshots/main-pink.jpg" width="340" alt="存款进度追踪主界面（樱花粉皮肤）">
+</p>
+
+<p align="center">
+  <em>樱花粉皮肤下的主界面：双目标 · 总存款 · 双进度条 · 月息与存款速度 · 三视图明细</em>
+</p>
+
 一个手机端 H5 单页应用，用来跟踪存款目标进度、利息收益和未来到期分布。附带打包好的 Android APK，可直接安装到手机使用。支持横屏 / 平板两列布局、马卡龙换肤、数据备份恢复和桌面小部件。
 
 ## 功能
@@ -60,6 +68,7 @@
 |---|---|
 | `deposit-tracker.html` | 完整源码（HTML + CSS + 原生 JS，无外部依赖） |
 | `存款进度追踪.apk` | 已签名的 Android 安装包 |
+| `screenshots/main-pink.jpg` | 应用主界面截图（樱花粉皮肤） |
 
 ## 版本历史
 
