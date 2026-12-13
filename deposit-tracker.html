@@ -40,14 +40,21 @@
   .input-wrap{display:flex;align-items:center;gap:4px}
   .input-wrap input{font-size:13px;font-weight:800;width:88px;border:none;outline:none;text-align:right;color:var(--brand);background:transparent;letter-spacing:-.5px}
   .input-wrap input[type=date]{font-size:13px;width:128px;color:var(--ink);font-weight:600;letter-spacing:0}
-  .set-row.goals{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;padding-top:0;border-top:none;margin-top:0}
-  .goal-col{min-width:0}
-  .goal-col .set-label{font-size:12px}
-  .goal-col .input-wrap{margin-top:4px;gap:3px;justify-content:flex-start;align-items:baseline}
-  .goal-col .input-wrap input{width:72px;font-size:21px;text-align:left}
-  .goal-col .input-wrap .unit{font-size:13px;font-weight:600;color:var(--sub)}
-  .goal-col.goal-final .input-wrap{justify-content:flex-end}
-  .goal-col.goal-final .input-wrap input{text-align:right;color:var(--green)}
+  .goals{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .goal-col{min-width:0;padding-right:2px}
+  .goal-col.goal-final{border-left:1px solid var(--line);padding-left:11px}
+  .goal-line{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+  .goal-name{font-size:12px;font-weight:700;white-space:nowrap}
+  .goal-line .input-wrap{margin:0;gap:2px;justify-content:flex-end}
+  .goal-line .input-wrap input{width:54px;padding:0;font-size:21px;text-align:right;letter-spacing:-.5px}
+  .goal-line .input-wrap .unit{font-size:12px;font-weight:600;color:var(--sub)}
+  .goal-eta{font-size:9.5px;color:var(--sub);margin-top:5px;padding-left:6px;border-left:2px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .total-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .total-line .card-title{flex:1;min-width:0}
+  .total-line .big{margin-top:0;font-size:27px;flex-shrink:0}
+  .stat-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:5px;white-space:nowrap}
+  .stat-title-row .card-title{white-space:nowrap;flex-shrink:0}
+  .rate-tag{font-size:8.5px;color:var(--sub);font-weight:600;white-space:nowrap;flex-shrink:0}
 
   .layout{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}
   .col-main{flex-shrink:0;display:flex;flex-direction:column;gap:9px}
@@ -159,7 +166,7 @@
     .app{padding:6px 12px;gap:6px}
     .header .logo{width:28px;height:28px}
     .set-row+.set-row{margin-top:6px;padding-top:6px}
-    .goal-col .input-wrap input{font-size:18px}
+    .goal-line .input-wrap input{font-size:18px}
     .big{font-size:23px}
   }
 
@@ -219,28 +226,24 @@
   <div class="layout">
     <div class="col-main">
       <div class="card">
-        <div class="set-row goals">
+        <div class="goals">
           <div class="goal-col">
-            <div class="set-label">当前目标<small>先冲这个小目标</small></div>
-            <div class="input-wrap">
-              <input id="targetInput" type="number" inputmode="decimal" min="1" step="1">
-              <span class="unit">万元</span>
-            </div>
+            <div class="goal-line"><span class="goal-name">当前目标</span><span class="input-wrap"><input id="targetInput" type="number" inputmode="decimal" min="1" step="1"><span class="unit">万元</span></span></div>
+            <div class="goal-eta" id="eta">当前目标还需 —</div>
           </div>
           <div class="goal-col goal-final">
-            <div class="set-label">最终目标<small>最终想存到</small></div>
-            <div class="input-wrap">
-              <input id="finalTargetInput" type="number" inputmode="decimal" min="1" step="1">
-              <span class="unit">万元</span>
-            </div>
+            <div class="goal-line"><span class="goal-name">最终目标</span><span class="input-wrap"><input id="finalTargetInput" type="number" inputmode="decimal" min="1" step="1"><span class="unit">万元</span></span></div>
+            <div class="goal-eta" id="etaFinal">最终目标还需 —</div>
           </div>
         </div>
       </div>
 
       <div class="cards">
         <div class="card">
-          <div class="card-title">当前总存款（本金 + 到今天利息）</div>
-          <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
+          <div class="total-line">
+            <div class="card-title">当前总存款（本金 + 到今天利息）</div>
+            <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
+          </div>
           <div class="prog">
             <div class="bar-wrap"><div class="bar"><div class="bar-in" id="bar"></div></div><div class="spark" id="sparkBar"></div></div>
             <div class="bar-meta"><span id="targetLbl">当前目标 50万</span><span class="pct" id="pct">0.0%</span></div>
@@ -257,11 +260,8 @@
             <div class="stat-foot">按当前本金估算</div>
           </div>
           <div class="stat-col">
-            <div class="card-title">存款速度（月均）</div>
+            <div class="stat-title-row"><div class="card-title">存款速度（月均）</div><div class="rate-tag" id="avgRate">均利率 —</div></div>
             <div class="big brand" id="speed">0.0万</div>
-            <div class="stat-foot" id="avgRate">按平均存款利率利滚利估算</div>
-            <div class="stat-foot forward" id="eta">当前目标还需 —</div>
-            <div class="stat-foot forward" id="etaFinal">最终目标还需 —</div>
           </div>
         </div>
       </div>
@@ -346,7 +346,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.3（16）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.4（17）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -683,7 +683,7 @@
       if(yy<=0)return mm+' 个月';
       return yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
     }
-    $('avgRate').textContent='均利率 '+avgRate.toFixed(2)+'% · 利滚利估算';
+    $('avgRate').textContent='均利率 '+avgRate.toFixed(2)+'%';
     $('eta').textContent='当前目标还需 '+etaText(state.target);
     $('etaFinal').textContent='最终目标还需 '+etaText(state.finalTarget);
     updateBankList();renderList();save();syncWidget(total,pct,pctFinal,monthly,speed,now);
