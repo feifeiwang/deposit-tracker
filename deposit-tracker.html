@@ -85,6 +85,9 @@
   @keyframes sparkFly{0%{transform:translate(0,0) scale(1.1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
   @keyframes barShine{0%{transform:translateX(-100%)}100%{transform:translateX(360%)}}
   .bk-btn.anim-on{border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+  .field select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#f8f9fc;font-size:13px;color:var(--ink);font-family:inherit;outline:none}
+  .dav-hint{font-size:10.5px;color:var(--sub);line-height:1.65;background:#f5f7fd;border-radius:9px;padding:8px 10px;margin:0 0 10px}
+  .dav-hint b{color:var(--brand)}
   .bar.final{background:#e7f5ef}
   .bar-in.final{background:linear-gradient(90deg,var(--green),#3ec99a)}
   .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:4px}
@@ -350,7 +353,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.6（19）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.7（20）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -380,14 +383,27 @@
     </div>
   </div>
   <div class="bk-group">
-    <h4>坚果云 WebDAV（需在 App 内使用）</h4>
+    <h4>云盘备份（WebDAV，需在 App 内使用）</h4>
+    <div class="field"><label>云盘 / 服务</label>
+      <select id="davPreset">
+        <option value="jianguoyun">坚果云</option>
+        <option value="123pan">123 云盘</option>
+        <option value="infini">InfiniCLOUD（原 TeraCloud）</option>
+        <option value="synology">群晖 NAS（Synology）</option>
+        <option value="qnap">威联通 NAS（QNAP）</option>
+        <option value="nextcloud">Nextcloud / ownCloud</option>
+        <option value="alist">Alist / OpenList（自建）</option>
+        <option value="custom">自定义 WebDAV</option>
+      </select>
+    </div>
+    <div class="dav-hint" id="davHint"></div>
     <div class="field"><label>服务器地址</label><input id="davUrl" placeholder="https://dav.jianguoyun.com/dav/"></div>
     <div class="grid2">
-      <div class="field"><label>账号（邮箱）</label><input id="davUser" placeholder="you@example.com" autocomplete="off"></div>
-      <div class="field"><label>应用密码</label><input id="davPass" type="password" placeholder="坚果云应用密码" autocomplete="off"></div>
+      <div class="field"><label id="davUserLbl">账号（邮箱）</label><input id="davUser" placeholder="you@example.com" autocomplete="off"></div>
+      <div class="field"><label id="davPassLbl">应用密码</label><input id="davPass" type="password" placeholder="应用密码，不是登录密码" autocomplete="off"></div>
     </div>
     <div class="field"><label>远程文件名</label><input id="davPath" placeholder="deposit-tracker/backup.json"></div>
-    <div class="bk-grid"><button class="bk-btn g" id="davUp">☁️ 上传到坚果云</button><button class="bk-btn" id="davDown">⬇️ 从坚果云恢复</button></div>
+    <div class="bk-grid"><button class="bk-btn g" id="davUp">☁️ 上传到云盘</button><button class="bk-btn" id="davDown">⬇️ 从云盘恢复</button></div>
   </div>
   <div class="bk-group">
     <h4>从备份恢复</h4>
@@ -790,12 +806,43 @@
     });
   });
 
+  var DAV_PRESETS={
+    jianguoyun:{url:'https://dav.jianguoyun.com/dav/',userLbl:'账号（邮箱）',userPh:'you@example.com',passLbl:'应用密码',passPh:'坚果云应用密码',
+      hint:'坚果云不提供登录密码给第三方。<b>网页版 → 账户信息 → 安全选项 → 第三方应用管理 → 添加应用</b>，生成一串应用密码填到下面；账号填注册邮箱。'},
+    '123pan':{url:'https://webdav.123pan.cn/webdav',userLbl:'账号',userPh:'123 云盘登录账号',passLbl:'应用密码',passPh:'123 云盘应用密码',
+      hint:'123 云盘 App「我的 → 第三方挂载 → 添加应用」或网页版「工具中心 → 第三方挂载」生成<b>应用密码</b>；账号填登录手机号 / 邮箱。'},
+    infini:{url:'https://teracloud.jp/dav/',userLbl:'账号（邮箱）',userPh:'you@example.com',passLbl:'应用密码',passPh:'WebDAV 应用密码',
+      hint:'InfiniCLOUD 网页版「アプリ連携 / Apps」里生成 <b>WebDAV 密码</b>，账号填注册邮箱。'},
+    synology:{url:'https://你的NAS地址:5006/',userLbl:'NAS 账号',userPh:'登录 NAS 的账号',passLbl:'NAS 密码',passPh:'NAS 登录密码',
+      hint:'群晖「控制面板 → 文件服务 → WebDAV」启用 HTTPS（默认端口 5006）。远程文件名要带上共享文件夹，例如 <b>homes/deposit-tracker/backup.json</b>。'},
+    qnap:{url:'https://你的NAS地址:8081/',userLbl:'NAS 账号',userPh:'登录 NAS 的账号',passLbl:'NAS 密码',passPh:'NAS 登录密码',
+      hint:'威联通「控制台 → 网络和文件服务 → WebDAV」启用；远程文件名需带共享文件夹，例如 <b>homes/deposit-tracker/backup.json</b>。'},
+    nextcloud:{url:'https://你的域名/remote.php/dav/files/用户名/',userLbl:'账号',userPh:'Nextcloud 用户名',passLbl:'应用密码',passPh:'应用密码（推荐）',
+      hint:'地址格式固定为 <b>https://域名/remote.php/dav/files/用户名/</b>。建议在「设置 → 安全 → 应用密码」单独生成一个应用密码。'},
+    alist:{url:'http://你的地址:5244/dav',userLbl:'账号',userPh:'Alist 用户名',passLbl:'密码',passPh:'Alist 密码',
+      hint:'Alist / OpenList 自带 WebDAV：<b>http://地址:5244/dav</b>，账号密码即 Alist 后台账号。适合把阿里云盘、百度网盘、移动云盘等挂进来。'},
+    custom:{url:'',userLbl:'账号',userPh:'WebDAV 账号',passLbl:'密码',passPh:'WebDAV 密码 / 应用密码',
+      hint:'填入任意支持 WebDAV 的服务地址（须以 / 结尾或以目录结尾），账号密码按服务商要求填写。'}
+  };
+  function applyDavPreset(key,keepUrl){
+    var p=DAV_PRESETS[key]||DAV_PRESETS.custom;
+    $('davHint').innerHTML=p.hint||'';
+    $('davUserLbl').textContent=p.userLbl||'账号';
+    $('davUser').placeholder=p.userPh||'';
+    $('davPassLbl').textContent=p.passLbl||'密码';
+    $('davPass').placeholder=p.passPh||'';
+    $('davUrl').placeholder=p.url||'https://example.com/dav/';
+    if(!keepUrl&&p.url)$('davUrl').value=p.url;
+  }
   function loadDav(){
-    var d={url:'https://dav.jianguoyun.com/dav/',user:'',pass:'',path:'deposit-tracker/backup.json'};
+    var d={preset:'jianguoyun',url:'https://dav.jianguoyun.com/dav/',user:'',pass:'',path:'deposit-tracker/backup.json'};
     try{var s=JSON.parse(localStorage.getItem(DAV_KEY)||'{}');Object.keys(d).forEach(function(k){if(typeof s[k]==='string')d[k]=s[k];});}catch(e){}
+    $('davPreset').value=DAV_PRESETS[d.preset]?d.preset:'custom';
+    applyDavPreset($('davPreset').value,true);
     $('davUrl').value=d.url;$('davUser').value=d.user;$('davPass').value=d.pass;$('davPath').value=d.path;return d;
   }
-  function readDav(){var d={url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,path:$('davPath').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
+  function readDav(){var d={preset:$('davPreset').value,url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,path:$('davPath').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
+  $('davPreset').addEventListener('change',function(){applyDavPreset(this.value,false);readDav();});
   function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,barAnim:state.barAnim,records:state.records};}
   function backupJSON(){return JSON.stringify(backupObj(),null,2);}
   function backupName(){var d=new Date();return '存款备份_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.json';}
@@ -887,20 +934,20 @@
   window.onDavContent=function(id,b64){
     try{
       var text=b64?decodeURIComponent(escape(atob(b64))):'';
-      applyBackup(JSON.parse(text));bkStatus('✅ 已从坚果云恢复：共 '+state.records.length+' 条记录');toast('云端备份已恢复');
+      applyBackup(JSON.parse(text));bkStatus('✅ 已从云盘恢复：共 '+state.records.length+' 条记录');toast('云端备份已恢复');
     }catch(e){bkStatus('❌ 云端内容解析失败：'+e.message);}
   };
   $('davUp').addEventListener('click',function(){
     var d=readDav();
-    if(!d.url||!d.user||!d.pass){bkStatus('请填写坚果云服务器、账号和应用密码');return;}
-    if(!BR||!BR.webdavUpload){bkStatus('坚果云备份需在安卓 App 内使用（浏览器有跨域限制）');return;}
-    bkStatus('正在上传到坚果云…');BR.webdavUpload(d.url,d.user,d.pass,d.path,backupJSON(),'u'+Date.now());
+    if(!d.url||!d.user||!d.pass){bkStatus('请填写服务器地址、账号和应用密码');return;}
+    if(!BR||!BR.webdavUpload){bkStatus('云盘备份需在安卓 App 内使用（浏览器有跨域限制）');return;}
+    bkStatus('正在上传到云盘…');BR.webdavUpload(d.url,d.user,d.pass,d.path,backupJSON(),'u'+Date.now());
   });
   $('davDown').addEventListener('click',function(){
     var d=readDav();
-    if(!d.url||!d.user||!d.pass){bkStatus('请填写坚果云服务器、账号和应用密码');return;}
-    if(!BR||!BR.webdavDownload){bkStatus('坚果云恢复需在安卓 App 内使用（浏览器有跨域限制）');return;}
-    bkStatus('正在从坚果云下载…');BR.webdavDownload(d.url,d.user,d.pass,d.path,'d'+Date.now());
+    if(!d.url||!d.user||!d.pass){bkStatus('请填写服务器地址、账号和应用密码');return;}
+    if(!BR||!BR.webdavDownload){bkStatus('云盘恢复需在安卓 App 内使用（浏览器有跨域限制）');return;}
+    bkStatus('正在从云盘下载…');BR.webdavDownload(d.url,d.user,d.pass,d.path,'d'+Date.now());
   });
 
   display();
