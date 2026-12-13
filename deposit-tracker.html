@@ -212,6 +212,15 @@
   .btn-ghost,.btn-primary{padding:12px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer}
   .btn-ghost{background:#f1f3f8;color:#6b7484}
   .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 5px 14px rgba(67,97,238,.28)}
+  .btn-danger{padding:12px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#e63946,#d62839);color:#fff;box-shadow:0 5px 14px rgba(230,57,70,.3)}
+  .cfm{position:fixed;inset:0;background:rgba(20,28,45,.5);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+  .cfm.show{opacity:1;pointer-events:auto}
+  .cfm-box{background:var(--card);border-radius:16px;padding:18px 18px 16px;width:100%;max-width:330px;box-shadow:0 14px 40px rgba(15,23,42,.3);transform:scale(.94);transition:transform .2s}
+  .cfm.show .cfm-box{transform:scale(1)}
+  .cfm-title{font-size:15px;font-weight:800;margin-bottom:8px}
+  .cfm-body{font-size:12.5px;line-height:1.65;color:var(--sub);word-break:break-all}
+  .cfm-body b{color:var(--ink)}
+  .cfm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
   .bk-group{margin-bottom:13px}
   .bk-group h4{font-size:11.5px;color:var(--brand);margin:0 0 7px}
   .bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -362,7 +371,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.1（22）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.2（23）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -428,6 +437,14 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="cfm" id="cfm">
+  <div class="cfm-box">
+    <div class="cfm-title" id="cfmTitle">确认操作</div>
+    <div class="cfm-body" id="cfmBody"></div>
+    <div class="cfm-actions"><button class="btn-ghost" id="cfmNo">取消</button><button class="btn-danger" id="cfmYes">确认</button></div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -497,6 +514,21 @@
   function fmtWan(v){return v.toFixed(1);}
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(function(){t.classList.remove('show');},2600);}
+  /* 通用确认弹窗：危险操作（覆盖数据）一律二次确认 */
+  var cfmCb=null;
+  function askConfirm(title,html,yesText,onYes,danger){
+    $('cfmTitle').textContent=title;
+    $('cfmBody').innerHTML=html;
+    $('cfmYes').textContent=yesText||'确认';
+    $('cfmYes').className=danger?'btn-danger':'btn-primary';
+    cfmCb=onYes;
+    $('cfm').classList.add('show');
+  }
+  function closeConfirm(){$('cfm').classList.remove('show');cfmCb=null;}
+  function bindConfirm(){
+    $('cfmNo').addEventListener('click',function(){closeConfirm();bkStatus('已取消，当前数据未做任何改动');});
+    $('cfmYes').addEventListener('click',function(){var cb=cfmCb;closeConfirm();if(cb)cb();});
+  }
   function applyTheme(){document.body.setAttribute('data-theme',state.theme);COLORS=THEMES[state.theme].colors;}
 
   function calcRecord(r,now){
@@ -904,6 +936,7 @@
   function openBk(){loadDav();bkStatus('');$('bkOverlay').classList.add('show');$('bkSheet').classList.add('show');}
   function closeBk(){$('bkOverlay').classList.remove('show');$('bkSheet').classList.remove('show');}
   $('setBackup').addEventListener('click',openBk);
+  bindConfirm();
   $('bkClose').addEventListener('click',closeBk);
   $('bkOverlay').addEventListener('click',closeBk);
   function downloadBlob(json,name){
@@ -946,8 +979,14 @@
   $('bkImport').addEventListener('click',function(){
     var txt=$('importText').value.trim();
     if(!txt){bkStatus('请先选择备份文件，或把 JSON 粘贴到文本框');return;}
-    try{applyBackup(JSON.parse(txt));bkStatus('导入成功：共 '+state.records.length+' 条存款记录');toast('备份已恢复');}
-    catch(e){bkStatus('导入失败：'+e.message);}
+    var data;
+    try{data=JSON.parse(txt);}catch(e){bkStatus('导入失败：'+e.message);return;}
+    var n=(data&&Array.isArray(data.records))?data.records.length:0;
+    if(!n){bkStatus('导入失败：备份中没有可用的存款记录');return;}
+    askConfirm('确认覆盖当前数据？','这份备份里有 <b>'+n+' 条</b>存款记录。<br>导入后当前 <b>'+state.records.length+' 条</b>记录将被完全替换，<b>且无法撤销</b>。','确认导入',function(){
+      try{applyBackup(data);bkStatus('导入成功：共 '+state.records.length+' 条存款记录');toast('备份已恢复');}
+      catch(e){bkStatus('导入失败：'+e.message);}
+    },true);
   });
   $('importFile').addEventListener('change',function(e){
     var f=e.target.files&&e.target.files[0];if(!f)return;
@@ -966,11 +1005,23 @@
       pendingDavName='';
     }
   };
+  var pendingRestoreName='';
   window.onDavContent=function(id,b64){
-    try{
-      var text=b64?decodeURIComponent(escape(atob(b64))):'';
-      applyBackup(JSON.parse(text));bkStatus('✅ 已从云盘恢复：共 '+state.records.length+' 条记录');toast('云端备份已恢复');
-    }catch(e){bkStatus('❌ 云端内容解析失败：'+e.message);}
+    var text=b64?decodeURIComponent(escape(atob(b64))):'',data;
+    try{data=JSON.parse(text);}catch(e){bkStatus('❌ 云端内容解析失败：'+e.message);return;}
+    var n=(data&&Array.isArray(data.records))?data.records.length:0;
+    var cur=state.records.length;
+    if(!n){bkStatus('❌ 这份备份里没有可用的存款记录');return;}
+    /* 第二次确认：下载完成、真正覆盖之前，再问一遍 */
+    askConfirm('确认覆盖当前数据？','备份 <b>'+esc(pendingRestoreName||'云端文件')+'</b> 中有 <b>'+n+' 条</b>存款记录。<br>恢复后当前 <b>'+cur+' 条</b>记录将被完全替换，<b>且无法撤销</b>。<br>确定要恢复吗？','确认恢复',function(){
+      try{
+        applyBackup(data);
+        bkStatus('✅ 已从云盘恢复：共 '+state.records.length+' 条记录');
+        toast('云端备份已恢复');
+        pendingRestoreName='';
+      }catch(e){bkStatus('❌ 恢复失败：'+e.message);}
+    },true);
+    bkStatus('已下载备份（'+n+' 条记录），请在弹窗里确认是否覆盖…');
   };
   function davDirClean(v){return String(v||'').replace(/^\/+|\/+$/g,'');}
   $('davUp').addEventListener('click',function(){
@@ -989,12 +1040,22 @@
     bkStatus('正在读取云端备份列表…');BR.webdavList(d.url,d.user,d.pass,davDirClean(d.dir),'l'+Date.now());
   });
   var pendingDavName='';
+  function davKey(f){
+    if(f.time)return String(f.time);
+    var m=/backup-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/i.exec(f.name||'');
+    return m?m[1]+'-'+m[2]+'-'+m[3]+' '+m[4]+':'+m[5]:'';
+  }
   window.onDavList=function(id,b64){
     var data;
     try{data=JSON.parse(b64?decodeURIComponent(escape(atob(b64))):'{}');}catch(e){bkStatus('❌ 列表解析失败');return;}
     var box=$('davFiles');box.innerHTML='';
     if(!data.ok){bkStatus('❌ '+(data.msg||'读取失败'));return;}
-    var files=(data.files||[]).sort(function(a,b){return a.name<b.name?1:(a.name>b.name?-1:0);});
+    /* 倒序：时间越靠近当前排越前（优先用服务器时间，其次用文件名里的时间戳） */
+    var files=(data.files||[]).slice().sort(function(a,b){
+      var ka=davKey(a),kb=davKey(b);
+      if(ka!==kb)return ka<kb?1:-1;
+      return a.name<b.name?1:(a.name>b.name?-1:0);
+    });
     if(!files.length){
       box.innerHTML='<div class="dav-empty">云端文件夹里还没有 .json 备份。<br>先点上面「上传备份」，或者检查文件夹名是否写对。</div>';
       bkStatus('没有找到备份文件');return;
@@ -1006,13 +1067,17 @@
       mt.textContent=(f.size?(Math.round(f.size/1024*10)/10+' KB · '):'')+(f.time||'');
       b.appendChild(nm);b.appendChild(mt);
       b.addEventListener('click',function(){
-        var d=readDav();
-        bkStatus('正在下载 '+f.name+' …');
-        BR.webdavDownload(d.url,d.user,d.pass,davDirClean(d.dir)+'/'+f.name,'d'+Date.now());
+        /* 第一次确认：下载前先问清楚 */
+        askConfirm('从云端恢复备份？','将读取云盘文件 <b>'+esc(f.name)+'</b>'+(f.time?'<br>备份时间：<b>'+esc(f.time)+'</b>':'')+'。<br>恢复会用备份内容<b>替换当前 '+state.records.length+' 条记录</b>，请先确认这是你要恢复的那份。','下一步',function(){
+          var d=readDav();
+          pendingRestoreName=f.name;
+          bkStatus('正在下载 '+f.name+' …');
+          BR.webdavDownload(d.url,d.user,d.pass,davDirClean(d.dir)+'/'+f.name,'d'+Date.now());
+        },false);
       });
       box.appendChild(b);
     });
-    bkStatus('共 '+files.length+' 个备份，点任意一条即可恢复到那个时间点');
+    bkStatus('共 '+files.length+' 个备份（最新的在最上面），点任意一条即可恢复；恢复前会让你确认两次');
   };
 
   display();
