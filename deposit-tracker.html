@@ -88,6 +88,15 @@
   .field select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#f8f9fc;font-size:13px;color:var(--ink);font-family:inherit;outline:none}
   .dav-hint{font-size:10.5px;color:var(--sub);line-height:1.65;background:#f5f7fd;border-radius:9px;padding:8px 10px;margin:0 0 10px}
   .dav-hint b{color:var(--brand)}
+  .dav-warn{font-size:10.5px;line-height:1.65;background:#fff7e8;color:#8a5a00;border:1px solid #ffd9a0;border-radius:9px;padding:8px 10px;margin:0 0 10px}
+  .dav-warn b{color:#b26a00}
+  .dav-name{font-size:12px;font-weight:700;color:var(--brand);background:#f5f7fd;border-radius:9px;padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dav-files{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+  .dav-file{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);background:#f8f9fc;border-radius:9px;padding:8px 10px;font-size:11px;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
+  .dav-file:active{background:#eef2fb;border-color:var(--brand)}
+  .dav-file .fname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dav-file .fmeta{font-size:9.5px;color:var(--sub);flex-shrink:0}
+  .dav-empty{font-size:10.5px;color:var(--sub);padding:6px 2px;line-height:1.6}
   .bar.final{background:#e7f5ef}
   .bar-in.final{background:linear-gradient(90deg,var(--green),#3ec99a)}
   .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:4px}
@@ -353,7 +362,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.7（20）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.0（21）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -402,8 +411,11 @@
       <div class="field"><label id="davUserLbl">账号（邮箱）</label><input id="davUser" placeholder="you@example.com" autocomplete="off"></div>
       <div class="field"><label id="davPassLbl">应用密码</label><input id="davPass" type="password" placeholder="应用密码，不是登录密码" autocomplete="off"></div>
     </div>
-    <div class="field"><label>远程文件名</label><input id="davPath" placeholder="deposit-tracker/backup.json"></div>
-    <div class="bk-grid"><button class="bk-btn g" id="davUp">☁️ 上传到云盘</button><button class="bk-btn" id="davDown">⬇️ 从云盘恢复</button></div>
+    <div class="dav-warn">⚠️ <b>第一次用先在网盘里建个文件夹</b>（名字随意，例如 <b>deposit-tracker</b>），把文件夹名填到下面「云端文件夹」。App 会尝试自动创建，但坚果云等云盘可能拒绝，报「409」时按提示手动建一个就行。</div>
+    <div class="field"><label>云端文件夹</label><input id="davDir" placeholder="deposit-tracker"></div>
+    <div class="field"><label>这次备份的文件名（自动带日期）</label><div class="dav-name" id="davName">backup-20261213-2240.json</div></div>
+    <div class="bk-grid"><button class="bk-btn g" id="davUp">☁️ 上传备份</button><button class="bk-btn" id="davDown">📂 云端备份列表</button></div>
+    <div class="dav-files" id="davFiles"></div>
   </div>
   <div class="bk-group">
     <h4>从备份恢复</h4>
@@ -814,9 +826,9 @@
     infini:{url:'https://teracloud.jp/dav/',userLbl:'账号（邮箱）',userPh:'you@example.com',passLbl:'应用密码',passPh:'WebDAV 应用密码',
       hint:'InfiniCLOUD 网页版「アプリ連携 / Apps」里生成 <b>WebDAV 密码</b>，账号填注册邮箱。'},
     synology:{url:'https://你的NAS地址:5006/',userLbl:'NAS 账号',userPh:'登录 NAS 的账号',passLbl:'NAS 密码',passPh:'NAS 登录密码',
-      hint:'群晖「控制面板 → 文件服务 → WebDAV」启用 HTTPS（默认端口 5006）。远程文件名要带上共享文件夹，例如 <b>homes/deposit-tracker/backup.json</b>。'},
+      hint:'群晖「控制面板 → 文件服务 → WebDAV」启用 HTTPS（默认端口 5006）。云端文件夹要写共享文件夹下的路径，例如 <b>homes/deposit-tracker</b>。'},
     qnap:{url:'https://你的NAS地址:8081/',userLbl:'NAS 账号',userPh:'登录 NAS 的账号',passLbl:'NAS 密码',passPh:'NAS 登录密码',
-      hint:'威联通「控制台 → 网络和文件服务 → WebDAV」启用；远程文件名需带共享文件夹，例如 <b>homes/deposit-tracker/backup.json</b>。'},
+      hint:'威联通「控制台 → 网络和文件服务 → WebDAV」启用；云端文件夹需带共享文件夹，例如 <b>homes/deposit-tracker</b>。'},
     nextcloud:{url:'https://你的域名/remote.php/dav/files/用户名/',userLbl:'账号',userPh:'Nextcloud 用户名',passLbl:'应用密码',passPh:'应用密码（推荐）',
       hint:'地址格式固定为 <b>https://域名/remote.php/dav/files/用户名/</b>。建议在「设置 → 安全 → 应用密码」单独生成一个应用密码。'},
     alist:{url:'http://你的地址:5244/dav',userLbl:'账号',userPh:'Alist 用户名',passLbl:'密码',passPh:'Alist 密码',
@@ -834,14 +846,17 @@
     $('davUrl').placeholder=p.url||'https://example.com/dav/';
     if(!keepUrl&&p.url)$('davUrl').value=p.url;
   }
+  function pad2(n){return (n<10?'0':'')+n;}
+  function tsName(){var d=new Date();return 'backup-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.json';}
   function loadDav(){
-    var d={preset:'jianguoyun',url:'https://dav.jianguoyun.com/dav/',user:'',pass:'',path:'deposit-tracker/backup.json'};
+    var d={preset:'jianguoyun',url:'https://dav.jianguoyun.com/dav/',user:'',pass:'',dir:'deposit-tracker',last:''};
     try{var s=JSON.parse(localStorage.getItem(DAV_KEY)||'{}');Object.keys(d).forEach(function(k){if(typeof s[k]==='string')d[k]=s[k];});}catch(e){}
     $('davPreset').value=DAV_PRESETS[d.preset]?d.preset:'custom';
     applyDavPreset($('davPreset').value,true);
-    $('davUrl').value=d.url;$('davUser').value=d.user;$('davPass').value=d.pass;$('davPath').value=d.path;return d;
+    $('davUrl').value=d.url;$('davUser').value=d.user;$('davPass').value=d.pass;$('davDir').value=d.dir;
+    $('davName').textContent=tsName();$('davFiles').innerHTML='';return d;
   }
-  function readDav(){var d={preset:$('davPreset').value,url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,path:$('davPath').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
+  function readDav(){var d={preset:$('davPreset').value,url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,dir:$('davDir').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
   $('davPreset').addEventListener('change',function(){applyDavPreset(this.value,false);readDav();});
   function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,barAnim:state.barAnim,records:state.records};}
   function backupJSON(){return JSON.stringify(backupObj(),null,2);}
@@ -928,8 +943,13 @@
   });
   window.onBackupResult=function(id,ok,msg){
     var text=msg?decodeURIComponent(escape(atob(msg))):'';
+    if(!ok&&/409/.test(text))text+='（先在网盘里新建这个文件夹再试）';
     bkStatus((ok?'✅ ':'❌ ')+text);
     toast(ok?'操作成功':'操作失败');
+    if(ok&&pendingDavName&&text.indexOf('已上传')>=0){
+      try{var d=JSON.parse(localStorage.getItem(DAV_KEY)||'{}');d.last=pendingDavName;localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}
+      pendingDavName='';
+    }
   };
   window.onDavContent=function(id,b64){
     try{
@@ -937,18 +957,48 @@
       applyBackup(JSON.parse(text));bkStatus('✅ 已从云盘恢复：共 '+state.records.length+' 条记录');toast('云端备份已恢复');
     }catch(e){bkStatus('❌ 云端内容解析失败：'+e.message);}
   };
+  function davDirClean(v){return String(v||'').replace(/^\/+|\/+$/g,'');}
   $('davUp').addEventListener('click',function(){
     var d=readDav();
     if(!d.url||!d.user||!d.pass){bkStatus('请填写服务器地址、账号和应用密码');return;}
+    if(!davDirClean(d.dir)){bkStatus('请先填写云端文件夹名，例如 deposit-tracker');return;}
     if(!BR||!BR.webdavUpload){bkStatus('云盘备份需在安卓 App 内使用（浏览器有跨域限制）');return;}
-    bkStatus('正在上传到云盘…');BR.webdavUpload(d.url,d.user,d.pass,d.path,backupJSON(),'u'+Date.now());
+    var name=tsName();$('davName').textContent=name;
+    pendingDavName=name;
+    bkStatus('正在上传 '+name+' …');BR.webdavUpload(d.url,d.user,d.pass,davDirClean(d.dir)+'/'+name,backupJSON(),'u'+Date.now());
   });
   $('davDown').addEventListener('click',function(){
     var d=readDav();
     if(!d.url||!d.user||!d.pass){bkStatus('请填写服务器地址、账号和应用密码');return;}
-    if(!BR||!BR.webdavDownload){bkStatus('云盘恢复需在安卓 App 内使用（浏览器有跨域限制）');return;}
-    bkStatus('正在从云盘下载…');BR.webdavDownload(d.url,d.user,d.pass,d.path,'d'+Date.now());
+    if(!BR||!BR.webdavList){bkStatus('云盘功能需在安卓 App 内使用（浏览器有跨域限制）');return;}
+    bkStatus('正在读取云端备份列表…');BR.webdavList(d.url,d.user,d.pass,davDirClean(d.dir),'l'+Date.now());
   });
+  var pendingDavName='';
+  window.onDavList=function(id,b64){
+    var data;
+    try{data=JSON.parse(b64?decodeURIComponent(escape(atob(b64))):'{}');}catch(e){bkStatus('❌ 列表解析失败');return;}
+    var box=$('davFiles');box.innerHTML='';
+    if(!data.ok){bkStatus('❌ '+(data.msg||'读取失败'));return;}
+    var files=(data.files||[]).sort(function(a,b){return a.name<b.name?1:(a.name>b.name?-1:0);});
+    if(!files.length){
+      box.innerHTML='<div class="dav-empty">云端文件夹里还没有 .json 备份。<br>先点上面「上传备份」，或者检查文件夹名是否写对。</div>';
+      bkStatus('没有找到备份文件');return;
+    }
+    files.forEach(function(f){
+      var b=document.createElement('button');b.className='dav-file';
+      var nm=document.createElement('span');nm.className='fname';nm.textContent=f.name;
+      var mt=document.createElement('span');mt.className='fmeta';
+      mt.textContent=(f.size?(Math.round(f.size/1024*10)/10+' KB · '):'')+(f.time||'');
+      b.appendChild(nm);b.appendChild(mt);
+      b.addEventListener('click',function(){
+        var d=readDav();
+        bkStatus('正在下载 '+f.name+' …');
+        BR.webdavDownload(d.url,d.user,d.pass,davDirClean(d.dir)+'/'+f.name,'d'+Date.now());
+      });
+      box.appendChild(b);
+    });
+    bkStatus('共 '+files.length+' 个备份，点任意一条即可恢复到那个时间点');
+  };
 
   display();
 })();
