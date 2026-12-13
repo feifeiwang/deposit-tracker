@@ -57,6 +57,14 @@
   .big .unit{font-size:13px;font-weight:600;color:var(--sub);margin-left:3px;letter-spacing:0}
   .bar{height:8px;background:#eef1f8;border-radius:8px;overflow:hidden;margin-top:7px}
   .bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:8px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .bar-in.anim-rush{transition:width 1s cubic-bezier(.16,1,.3,1)}
+  .bar-in.anim-bounce{transition:width 1.15s cubic-bezier(.34,1.56,.64,1)}
+  .bar-in.anim-steps{transition:width 1s steps(12,end)}
+  .bar-in.anim-shine{transition:width 1s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden}
+  .bar-in.anim-shine:after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:barShine 1.4s linear infinite}
+  .bar-in.anim-none{transition:none}
+  @keyframes barShine{0%{transform:translateX(-100%)}100%{transform:translateX(360%)}}
+  .bk-btn.anim-on{border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
   .bar.final{background:#e7f5ef}
   .bar-in.final{background:linear-gradient(90deg,var(--green),#3ec99a)}
   .bar-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:4px}
@@ -302,6 +310,16 @@
     </div>
   </div>
   <div class="bk-group">
+    <h4>进度条动效</h4>
+    <div class="bk-grid">
+      <button class="bk-btn anim-opt" data-anim="rush">🚀 冲刺</button>
+      <button class="bk-btn anim-opt" data-anim="bounce">🎯 回弹</button>
+      <button class="bk-btn anim-opt" data-anim="steps">🪜 阶梯</button>
+      <button class="bk-btn anim-opt" data-anim="shine">✨ 流光</button>
+      <button class="bk-btn anim-opt" data-anim="none" style="grid-column:1/-1">⏸ 关闭动画</button>
+    </div>
+  </div>
+  <div class="bk-group">
     <h4>关于</h4>
     <div class="bk-grid"><button class="bk-btn" id="setAbout">ℹ️ 版本信息</button></div>
   </div>
@@ -314,7 +332,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.1（14）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.2（15）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -379,7 +397,7 @@
     blue:{name:'天空蓝',c:'#2f7ef6',colors:['#2f7ef6','#6fb0ff','#12a877','#8b5cf6','#f0a04b','#5fd6a6','#ff7aa2','#8d99ae']},
     lemon:{name:'柠檬黄',c:'#d4a017',colors:['#d4a017','#f2cf5b','#12a877','#7b6cd8','#e8a13a','#4ea8de','#d96b8f','#8d99ae']}
   };
-  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,records:[
+  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,barAnim:'rush',records:[
     {id:1,date:'2025-01-01',amount:100,rate:2.5,years:3,autoRenew:true,renewRate:2.5,bank:'工商银行'},
     {id:2,date:'2025-06-01',amount:80,rate:3,years:5,autoRenew:true,renewRate:3,bank:'建设银行'},
     {id:3,date:'2026-06-01',amount:30,rate:1.9,years:1,autoRenew:true,renewRate:1.9,bank:'招商银行'},
@@ -403,6 +421,7 @@
   if(typeof state.finalTarget!=='number')state.finalTarget=Math.max(300,state.target);
   if(typeof state.chartYears!=='number')state.chartYears=5;
   if(!THEMES[state.theme])state.theme='classic';
+  if(!state.barAnim)state.barAnim='rush';
   state.records.forEach(function(r){
     if(typeof r.autoRenew!=='boolean')r.autoRenew=true;
     if(typeof r.renewRate!=='number')r.renewRate=r.rate;
@@ -579,6 +598,21 @@
         updated:(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+('0'+now.getMinutes()).slice(-2)}));
     }catch(e){}
   }
+  function applyBarAnim(){
+    var a=state.barAnim||'rush';
+    $('bar').className='bar-in anim-'+a;
+    $('barFinal').className='bar-in final anim-'+a;
+    document.querySelectorAll('.anim-opt').forEach(function(b){b.classList.toggle('anim-on',b.getAttribute('data-anim')===a);});
+  }
+  function setBar(id,pct){
+    var el=$(id),w=Math.min(100,pct)+'%';
+    el.setAttribute('data-w',w);el.style.width=w;applyBarAnim();
+  }
+  function replayBars(){
+    ['bar','barFinal'].forEach(function(id){var el=$(id);el.style.transition='none';el.style.width='0%';});
+    void document.body.offsetWidth;
+    ['bar','barFinal'].forEach(function(id){var el=$(id);el.style.transition='';el.style.width=el.getAttribute('data-w')||'0%';});
+  }
   function display(){
     applyTheme();
     var now=new Date(),total=0,monthly=0;
@@ -586,9 +620,9 @@
     curResults.forEach(function(c){total+=c.total;monthly+=c.monthly;});
     var pct=state.target>0?total/state.target*100:0,pctFinal=state.finalTarget>0?total/state.finalTarget*100:0;
     $('total').textContent=total.toFixed(3);
-    $('pct').textContent=pct.toFixed(3)+'%';$('bar').style.width=Math.min(100,pct)+'%';
+    $('pct').textContent=pct.toFixed(3)+'%';setBar('bar',pct);
     $('targetLbl').textContent='当前目标 '+state.target+'万';
-    $('pctFinal').textContent=pctFinal.toFixed(3)+'%';$('barFinal').style.width=Math.min(100,pctFinal)+'%';
+    $('pctFinal').textContent=pctFinal.toFixed(3)+'%';setBar('barFinal',pctFinal);
     $('finalTargetLbl').textContent='最终目标 '+state.finalTarget+'万';
     $('monthly').textContent='¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
     var st=new Date(state.startDate+'T00:00:00');
@@ -699,13 +733,21 @@
     if(el){state.theme=el.getAttribute('data-skin');display();renderSkins();toast('已切换：'+THEMES[state.theme].name);}
   });
 
+  document.querySelectorAll('.anim-opt').forEach(function(b){
+    b.addEventListener('click',function(){
+      state.barAnim=b.getAttribute('data-anim');
+      save();applyBarAnim();replayBars();
+      toast('动效已切换：'+b.textContent.trim());
+    });
+  });
+
   function loadDav(){
     var d={url:'https://dav.jianguoyun.com/dav/',user:'',pass:'',path:'deposit-tracker/backup.json'};
     try{var s=JSON.parse(localStorage.getItem(DAV_KEY)||'{}');Object.keys(d).forEach(function(k){if(typeof s[k]==='string')d[k]=s[k];});}catch(e){}
     $('davUrl').value=d.url;$('davUser').value=d.user;$('davPass').value=d.pass;$('davPath').value=d.path;return d;
   }
   function readDav(){var d={url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,path:$('davPath').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
-  function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,records:state.records};}
+  function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,barAnim:state.barAnim,records:state.records};}
   function backupJSON(){return JSON.stringify(backupObj(),null,2);}
   function backupName(){var d=new Date();return '存款备份_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.json';}
   function applyBackup(o){
@@ -726,6 +768,7 @@
     if(typeof o.finalTarget==='number'&&o.finalTarget>0)state.finalTarget=o.finalTarget;
     if(typeof o.startDate==='string')state.startDate=o.startDate;
     if(typeof o.chartYears==='number')state.chartYears=o.chartYears;
+    if(typeof o.barAnim==='string')state.barAnim=o.barAnim;
     if(THEMES[o.theme])state.theme=o.theme;
     $('targetInput').value=state.target;$('finalTargetInput').value=state.finalTarget;
     $('startInput').value=state.startDate;$('rangeSel').value=state.chartYears;
