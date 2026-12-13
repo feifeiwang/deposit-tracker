@@ -43,8 +43,9 @@
   .set-row.goals{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;padding-top:0;border-top:none;margin-top:0}
   .goal-col{min-width:0}
   .goal-col .set-label{font-size:12px}
-  .goal-col .input-wrap{margin-top:4px;gap:3px;justify-content:flex-start}
-  .goal-col .input-wrap input{width:78px;font-size:21px;text-align:left}
+  .goal-col .input-wrap{margin-top:4px;gap:3px;justify-content:flex-start;align-items:baseline}
+  .goal-col .input-wrap input{width:72px;font-size:21px;text-align:left}
+  .goal-col .input-wrap .unit{font-size:13px;font-weight:600;color:var(--sub)}
   .goal-col.goal-final .input-wrap{justify-content:flex-end}
   .goal-col.goal-final .input-wrap input{text-align:right;color:var(--green)}
 
@@ -63,6 +64,18 @@
   .bar-in.anim-shine{transition:width 1s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden}
   .bar-in.anim-shine:after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:barShine 1.4s linear infinite}
   .bar-in.anim-none{transition:none}
+  .bar-in.anim-spark{transition:width 1s cubic-bezier(.16,1,.3,1)}
+  .bar-in.anim-flow{background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.3) 0 6px,transparent 6px 12px),linear-gradient(90deg,var(--brand),var(--brand2));background-size:24px 100%,100% 100%;animation:barFlow .55s linear infinite}
+  .bar-in.final.anim-flow{background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.3) 0 6px,transparent 6px 12px),linear-gradient(90deg,var(--green),#3ec99a)}
+  .bar-in.anim-pulse{animation:barPulse 1.3s ease-in-out infinite}
+  @keyframes barFlow{to{background-position:24px 0,0 0}}
+  @keyframes barPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+  .bar-wrap{position:relative}
+  .spark{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none}
+  .spark i{position:absolute;top:0;width:5px;height:5px;border-radius:50%;background:var(--brand2);box-shadow:0 0 5px rgba(255,255,255,.95);animation:sparkFly .85s ease-out forwards}
+  .spark i.w{background:#fff}
+  #sparkBar2 i{background:#3ec99a}
+  @keyframes sparkFly{0%{transform:translate(0,0) scale(1.1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
   @keyframes barShine{0%{transform:translateX(-100%)}100%{transform:translateX(360%)}}
   .bk-btn.anim-on{border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
   .bar.final{background:#e7f5ef}
@@ -229,11 +242,11 @@
           <div class="card-title">当前总存款（本金 + 到今天利息）</div>
           <div class="big"><span id="total">0.0</span><span class="unit">万元</span></div>
           <div class="prog">
-            <div class="bar"><div class="bar-in" id="bar"></div></div>
+            <div class="bar-wrap"><div class="bar"><div class="bar-in" id="bar"></div></div><div class="spark" id="sparkBar"></div></div>
             <div class="bar-meta"><span id="targetLbl">当前目标 50万</span><span class="pct" id="pct">0.0%</span></div>
           </div>
           <div class="prog">
-            <div class="bar final"><div class="bar-in final" id="barFinal"></div></div>
+            <div class="bar-wrap"><div class="bar final"><div class="bar-in final" id="barFinal"></div></div><div class="spark" id="sparkBar2"></div></div>
             <div class="bar-meta"><span id="finalTargetLbl">最终目标 300万</span><span class="pct green" id="pctFinal">0.0%</span></div>
           </div>
         </div>
@@ -246,6 +259,7 @@
           <div class="stat-col">
             <div class="card-title">存款速度（月均）</div>
             <div class="big brand" id="speed">0.0万</div>
+            <div class="stat-foot" id="avgRate">按平均存款利率利滚利估算</div>
             <div class="stat-foot forward" id="eta">当前目标还需 —</div>
             <div class="stat-foot forward" id="etaFinal">最终目标还需 —</div>
           </div>
@@ -312,10 +326,10 @@
   <div class="bk-group">
     <h4>进度条动效</h4>
     <div class="bk-grid">
-      <button class="bk-btn anim-opt" data-anim="rush">🚀 冲刺</button>
-      <button class="bk-btn anim-opt" data-anim="bounce">🎯 回弹</button>
-      <button class="bk-btn anim-opt" data-anim="steps">🪜 阶梯</button>
+      <button class="bk-btn anim-opt" data-anim="spark">🎆 烟花</button>
       <button class="bk-btn anim-opt" data-anim="shine">✨ 流光</button>
+      <button class="bk-btn anim-opt" data-anim="flow">➡️ 奔流</button>
+      <button class="bk-btn anim-opt" data-anim="pulse">💓 脉冲</button>
       <button class="bk-btn anim-opt" data-anim="none" style="grid-column:1/-1">⏸ 关闭动画</button>
     </div>
   </div>
@@ -332,7 +346,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.2（15）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.3（16）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -397,7 +411,7 @@
     blue:{name:'天空蓝',c:'#2f7ef6',colors:['#2f7ef6','#6fb0ff','#12a877','#8b5cf6','#f0a04b','#5fd6a6','#ff7aa2','#8d99ae']},
     lemon:{name:'柠檬黄',c:'#d4a017',colors:['#d4a017','#f2cf5b','#12a877','#7b6cd8','#e8a13a','#4ea8de','#d96b8f','#8d99ae']}
   };
-  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,barAnim:'rush',records:[
+  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,barAnim:'spark',records:[
     {id:1,date:'2025-01-01',amount:100,rate:2.5,years:3,autoRenew:true,renewRate:2.5,bank:'工商银行'},
     {id:2,date:'2025-06-01',amount:80,rate:3,years:5,autoRenew:true,renewRate:3,bank:'建设银行'},
     {id:3,date:'2026-06-01',amount:30,rate:1.9,years:1,autoRenew:true,renewRate:1.9,bank:'招商银行'},
@@ -421,7 +435,7 @@
   if(typeof state.finalTarget!=='number')state.finalTarget=Math.max(300,state.target);
   if(typeof state.chartYears!=='number')state.chartYears=5;
   if(!THEMES[state.theme])state.theme='classic';
-  if(!state.barAnim)state.barAnim='rush';
+  if(!state.barAnim||state.barAnim==='rush'||state.barAnim==='bounce'||state.barAnim==='steps')state.barAnim='spark';
   state.records.forEach(function(r){
     if(typeof r.autoRenew!=='boolean')r.autoRenew=true;
     if(typeof r.renewRate!=='number')r.renewRate=r.rate;
@@ -598,11 +612,36 @@
         updated:(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+('0'+now.getMinutes()).slice(-2)}));
     }catch(e){}
   }
+  var lastAnim='';
+  var sparkTimer=null;
+  function stopSparks(){if(sparkTimer){clearInterval(sparkTimer);sparkTimer=null;}}
+  function spawnSparks(layerId,barId){
+    var layer=$(layerId);if(!layer)return;
+    var w=parseFloat($(barId).getAttribute('data-w'))||0;
+    if(w<=0.6)return;
+    for(var i=0;i<2;i++){
+      var p=document.createElement('i');
+      p.style.left=w+'%';
+      p.style.setProperty('--dx',(Math.random()*16-4).toFixed(1)+'px');
+      p.style.setProperty('--dy',(-(5+Math.random()*13)).toFixed(1)+'px');
+      if(Math.random()<0.5)p.className='w';
+      p.style.animationDelay=(Math.random()*0.12).toFixed(2)+'s';
+      layer.appendChild(p);
+      (function(el){setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el);},1100);})(p);
+    }
+  }
+  function startSparks(){
+    stopSparks();
+    if(state.barAnim!=='spark')return;
+    sparkTimer=setInterval(function(){spawnSparks('sparkBar','bar');spawnSparks('sparkBar2','barFinal');},200);
+    setTimeout(function(){spawnSparks('sparkBar','bar');spawnSparks('sparkBar2','barFinal');},150);
+  }
   function applyBarAnim(){
-    var a=state.barAnim||'rush';
+    var a=state.barAnim||'spark';
     $('bar').className='bar-in anim-'+a;
     $('barFinal').className='bar-in final anim-'+a;
     document.querySelectorAll('.anim-opt').forEach(function(b){b.classList.toggle('anim-on',b.getAttribute('data-anim')===a);});
+    if(a!==lastAnim){lastAnim=a;startSparks();}
   }
   function setBar(id,pct){
     var el=$(id),w=Math.min(100,pct)+'%';
@@ -630,17 +669,23 @@
     state.records.forEach(function(r){var d=new Date(r.date+'T00:00:00');if(!isNaN(d.getTime())&&d>=st&&d<=now)periodPrincipal+=r.amount;});
     var speed=months>0?periodPrincipal/months:0;
     $('speed').textContent=(speed*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'元';
-    function etaText(remaining){
-      if(remaining<=0)return '已达成 🎉';
-      if(months<0.5||speed<=0)return '—';
-      var need=remaining/speed,yy=Math.floor(need/12),mm=Math.round(need-yy*12);
-      if(mm>=12){yy+=1;mm-=12;}
+    var rateSum=0,amtSum=0;
+    curResults.forEach(function(c,i){var r=state.records[i];if(!c.taken&&r&&typeof r.rate==='number'){rateSum+=r.amount*r.rate;amtSum+=r.amount;}});
+    var avgRate=amtSum>0?rateSum/amtSum:0;
+    function etaText(target){
+      if(target<=total)return '已达成 🎉';
+      if(amtSum<=0||(speed<=0&&avgRate<=0))return '—';
+      var mi=Math.pow(1+avgRate/100,1/12)-1,s=total,n=0;
+      while(s<target&&n<1200){s=s*(1+mi)+speed;n++;}
+      if(s<target)return '100 年以上';
+      var yy=Math.floor(n/12),mm=n%12;
       if(yy<=0&&mm<=0)return '不到 1 个月';
       if(yy<=0)return mm+' 个月';
       return yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
     }
-    $('eta').textContent='当前目标还需 '+etaText(state.target-total);
-    $('etaFinal').textContent='最终目标还需 '+etaText(state.finalTarget-total);
+    $('avgRate').textContent='均利率 '+avgRate.toFixed(2)+'% · 利滚利估算';
+    $('eta').textContent='当前目标还需 '+etaText(state.target);
+    $('etaFinal').textContent='最终目标还需 '+etaText(state.finalTarget);
     updateBankList();renderList();save();syncWidget(total,pct,pctFinal,monthly,speed,now);
   }
 
@@ -768,7 +813,7 @@
     if(typeof o.finalTarget==='number'&&o.finalTarget>0)state.finalTarget=o.finalTarget;
     if(typeof o.startDate==='string')state.startDate=o.startDate;
     if(typeof o.chartYears==='number')state.chartYears=o.chartYears;
-    if(typeof o.barAnim==='string')state.barAnim=o.barAnim;
+    if(['spark','shine','flow','pulse','none'].indexOf(o.barAnim)>=0)state.barAnim=o.barAnim;
     if(THEMES[o.theme])state.theme=o.theme;
     $('targetInput').value=state.target;$('finalTargetInput').value=state.finalTarget;
     $('startInput').value=state.startDate;$('rangeSel').value=state.chartYears;
