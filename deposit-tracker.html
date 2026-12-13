@@ -29,7 +29,7 @@
   .h-tools{margin-left:auto;display:flex;gap:6px}
   .h-btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 9px;font-size:11px;font-weight:700;color:var(--sub);cursor:pointer;line-height:1}
   .h-btn:active{transform:scale(.96)}
-  .h-btn.skin{color:var(--purple)}
+  .h-btn.settings{color:var(--brand)}
 
   .card{background:var(--card);border-radius:14px;padding:11px 13px;box-shadow:var(--shadow);flex-shrink:0}
   .input-wrap .unit{font-size:12px;color:var(--sub)}
@@ -69,6 +69,7 @@
   .stat-col .big.green{color:var(--green)}
   .stat-col .big.brand{color:var(--brand)}
   .stat-foot{font-size:10px;color:var(--sub);margin-top:3px}
+  .stat-foot+.stat-foot{margin-top:2px}
   .stat-foot.forward{color:var(--green);font-weight:700}
 
   .toolbar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding:0 2px}
@@ -145,6 +146,11 @@
   .overlay.show{opacity:1;pointer-events:auto}
   .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:11;max-width:480px;margin:0 auto;max-height:92dvh;overflow-y:auto}
   .sheet.show{transform:translateY(0)}
+  /* 子面板叠加在设置之上，关闭子面板后回到设置 */
+  #setOverlay{z-index:10}
+  #setSheet{z-index:11}
+  #aboutOverlay,#skinOverlay,#bkOverlay{z-index:12}
+  #aboutSheet,#skinSheet,#bkSheet{z-index:13}
   .sheet-title{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
   .sheet-title span{font-size:11px;color:var(--sub);font-weight:400}
   .field{margin-bottom:10px}
@@ -185,8 +191,7 @@
       <div class="h-sub">本金 + 利息，实时查看目标进度</div>
     </div>
     <div class="h-tools">
-      <button class="h-btn skin" id="skinBtn" title="换肤色">🎨 换肤</button>
-      <button class="h-btn" id="backupBtn" title="备份/恢复">💾 备份</button>
+      <button class="h-btn settings" id="settingsBtn" title="设置">⚙️ 设置</button>
     </div>
   </div>
 
@@ -208,10 +213,6 @@
               <span class="unit">万元</span>
             </div>
           </div>
-        </div>
-        <div class="set-row">
-          <div class="set-label">起始日期<small>从何时开始存</small></div>
-          <div class="input-wrap"><input id="startInput" type="date"></div>
         </div>
       </div>
 
@@ -237,7 +238,8 @@
           <div class="stat-col">
             <div class="card-title">存款速度（月均）</div>
             <div class="big brand" id="speed">0.0万</div>
-            <div class="stat-foot forward" id="eta">预计还需 —</div>
+            <div class="stat-foot forward" id="eta">当前目标还需 —</div>
+            <div class="stat-foot forward" id="etaFinal">最终目标还需 —</div>
           </div>
         </div>
       </div>
@@ -283,6 +285,43 @@
   </div>
   <div class="field" id="renewRateField"><label>续存年利率（%，默认同上）</label><input id="inRenewRate" type="number" inputmode="decimal" placeholder="如 2.5" min="0" step="0.01"></div>
   <div class="sheet-actions"><button class="btn-ghost" id="cancelBtn">取消</button><button class="btn-primary" id="saveBtn">保存</button></div>
+</div>
+
+<div class="overlay" id="setOverlay"></div>
+<div class="sheet" id="setSheet">
+  <div class="sheet-title">设置 <span>开始时间 · 换肤 · 备份 · 关于</span></div>
+  <div class="bk-group">
+    <h4>开始时间</h4>
+    <div class="field"><label>从何时开始存钱</label><input id="startInput" type="date"></div>
+  </div>
+  <div class="bk-group">
+    <h4>外观与数据</h4>
+    <div class="bk-grid">
+      <button class="bk-btn" id="setSkin">🎨 换肤</button>
+      <button class="bk-btn" id="setBackup">💾 备份与恢复</button>
+    </div>
+  </div>
+  <div class="bk-group">
+    <h4>关于</h4>
+    <div class="bk-grid"><button class="bk-btn" id="setAbout">ℹ️ 版本信息</button></div>
+  </div>
+  <div class="sheet-actions" style="grid-template-columns:1fr"><button class="btn-primary" id="setClose">完成</button></div>
+</div>
+
+<div class="overlay" id="aboutOverlay"></div>
+<div class="sheet" id="aboutSheet">
+  <div class="sheet-title">关于 <span>存款进度追踪</span></div>
+  <div style="text-align:center;padding:6px 0 12px">
+    <div style="font-size:36px">💰</div>
+    <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 3.1（14）</div>
+  </div>
+  <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
+    本金 + 利息，实时查看双目标进度。<br>
+    数据仅保存在本机浏览器 / App，不上传服务器。<br>
+    利息按单利估算，仅供参考，以银行实际结算为准。
+  </div>
+  <div class="sheet-actions" style="grid-template-columns:1fr"><button class="btn-primary" id="aboutClose">关闭</button></div>
 </div>
 
 <div class="overlay" id="skinOverlay"></div>
@@ -557,15 +596,17 @@
     state.records.forEach(function(r){var d=new Date(r.date+'T00:00:00');if(!isNaN(d.getTime())&&d>=st&&d<=now)periodPrincipal+=r.amount;});
     var speed=months>0?periodPrincipal/months:0;
     $('speed').textContent=(speed*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'元';
-    var remaining=state.target-total;
-    if(remaining<=0)$('eta').textContent='已达成目标 🎉';
-    else if(months<0.5||speed<=0)$('eta').textContent='预计还需 —';
-    else{
+    function etaText(remaining){
+      if(remaining<=0)return '已达成 🎉';
+      if(months<0.5||speed<=0)return '—';
       var need=remaining/speed,yy=Math.floor(need/12),mm=Math.round(need-yy*12);
       if(mm>=12){yy+=1;mm-=12;}
-      var txt;if(yy<=0&&mm<=0)txt='不到 1 个月';else if(yy<=0)txt=mm+' 个月';else txt=yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
-      $('eta').textContent='还需 '+txt;
+      if(yy<=0&&mm<=0)return '不到 1 个月';
+      if(yy<=0)return mm+' 个月';
+      return yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
     }
+    $('eta').textContent='当前目标还需 '+etaText(state.target-total);
+    $('etaFinal').textContent='最终目标还需 '+etaText(state.finalTarget-total);
     updateBankList();renderList();save();syncWidget(total,pct,pctFinal,monthly,speed,now);
   }
 
@@ -632,6 +673,17 @@
     closeSheet();display();
   });
 
+  function openSettings(){$('setOverlay').classList.add('show');$('setSheet').classList.add('show');}
+  function closeSettings(){$('setOverlay').classList.remove('show');$('setSheet').classList.remove('show');}
+  $('settingsBtn').addEventListener('click',openSettings);
+  $('setClose').addEventListener('click',closeSettings);
+  $('setOverlay').addEventListener('click',closeSettings);
+  function openAbout(){$('aboutOverlay').classList.add('show');$('aboutSheet').classList.add('show');}
+  function closeAbout(){$('aboutOverlay').classList.remove('show');$('aboutSheet').classList.remove('show');}
+  $('setAbout').addEventListener('click',openAbout);
+  $('aboutClose').addEventListener('click',closeAbout);
+  $('aboutOverlay').addEventListener('click',closeAbout);
+
   function renderSkins(){
     $('skinGrid').innerHTML=Object.keys(THEMES).map(function(k){
       var t=THEMES[k];return '<div class="skin-item'+(state.theme===k?' active':'')+'" data-skin="'+k+'"><div class="dot" style="background:'+t.c+'"></div>'+t.name+'</div>';
@@ -639,7 +691,7 @@
   }
   function openSkins(){renderSkins();$('skinOverlay').classList.add('show');$('skinSheet').classList.add('show');}
   function closeSkins(){$('skinOverlay').classList.remove('show');$('skinSheet').classList.remove('show');}
-  $('skinBtn').addEventListener('click',openSkins);
+  $('setSkin').addEventListener('click',openSkins);
   $('skinClose').addEventListener('click',closeSkins);
   $('skinOverlay').addEventListener('click',closeSkins);
   $('skinGrid').addEventListener('click',function(e){
@@ -682,7 +734,7 @@
   function bkStatus(m){$('bkStatus').textContent=m;}
   function openBk(){loadDav();bkStatus('');$('bkOverlay').classList.add('show');$('bkSheet').classList.add('show');}
   function closeBk(){$('bkOverlay').classList.remove('show');$('bkSheet').classList.remove('show');}
-  $('backupBtn').addEventListener('click',openBk);
+  $('setBackup').addEventListener('click',openBk);
   $('bkClose').addEventListener('click',closeBk);
   $('bkOverlay').addEventListener('click',closeBk);
   function downloadBlob(json,name){
