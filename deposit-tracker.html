@@ -362,7 +362,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.0（21）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.1（22）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -434,6 +434,22 @@
   var KEY='deposit_tracker_v3',DAV_KEY='deposit_dav';
   var MS_YEAR=365*86400000,MONTH=30.44*86400000;
   var COLORS=['#4361ee','#12a877','#e8792b','#9b5de5','#f4a261','#2a9d8f','#e63946','#8d99ae'];
+  /* 前三家银行跟随皮肤配色，之后用固定色板，换肤不会让银行色混在一起 */
+  var BANK_EXTRA=['#e63946','#2a9d8f','#9b5de5','#f4a261','#4ea8de','#d96b8f','#6a994e','#8d6e63','#00acc1','#ff8f00','#7e57c2','#26a69a'];
+  function hexRgb(h){h=String(h).replace('#','');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+  function colorFar(c,list){
+    var a=hexRgb(c);
+    return list.every(function(x){var b=hexRgb(x);return Math.sqrt(Math.pow(a[0]-b[0],2)+Math.pow(a[1]-b[1],2)+Math.pow(a[2]-b[2],2))>64;});
+  }
+  function bankPalette(){
+    var base=[COLORS[0],COLORS[2]||COLORS[1],COLORS[3]||COLORS[4]||'#9b5de5'];
+    var pool=[];
+    BANK_EXTRA.forEach(function(c){if(colorFar(c,base)&&pool.indexOf(c)<0)pool.push(c);});
+    var map={},order=[];
+    state.records.forEach(function(r){var b=r.bank||'未填写';if(order.indexOf(b)<0)order.push(b);});
+    order.forEach(function(b,i){map[b]=i<3?base[i]:pool[(i-3)%pool.length];});
+    return {map:map,order:order};
+  }
   var THEMES={
     classic:{name:'经典蓝',c:'#4361ee',colors:['#4361ee','#12a877','#e8792b','#9b5de5','#f4a261','#2a9d8f','#e63946','#8d99ae']},
     pink:{name:'樱花粉',c:'#ff6f9c',colors:['#ff6f9c','#ffa8c5','#12a877','#c678dd','#ff9e6d','#5aa9e6','#f3c13a','#8d99ae']},
@@ -519,8 +535,7 @@
     $('bankList').innerHTML=banks.map(function(b){return '<option value="'+esc(b)+'">';}).join('');
   }
   function buildMaturityEvents(){
-    var now=Date.now(),horizon=now+state.chartYears*MS_YEAR,bankColor={},seen=[];
-    state.records.forEach(function(r){var b=r.bank||'未填写';if(seen.indexOf(b)<0){seen.push(b);bankColor[b]=COLORS[(seen.length-1)%COLORS.length];}});
+    var now=Date.now(),horizon=now+state.chartYears*MS_YEAR,bankColor=bankPalette().map;
     var events=[];
     state.records.forEach(function(r){
       var s=new Date(r.date+'T00:00:00').getTime();if(isNaN(s))return;
@@ -587,7 +602,7 @@
     var keys=Object.keys(map);if(!keys.length)return '<div class="empty">暂无存款数据</div>';
     keys.sort(function(a,b){return map[b]-map[a];});
     var sum=0;keys.forEach(function(k){sum+=map[k];});
-    var data=keys.map(function(k,i){return {name:k,value:map[k],color:COLORS[i%COLORS.length]};});
+    var pc=bankPalette().map;var data=keys.map(function(k){return {name:k,value:map[k],color:pc[k]||'#8d99ae'};});
     var cx=100,cy=100,r=80,angle=-Math.PI/2,paths='';
     data.forEach(function(d){
       var frac=sum>0?d.value/sum:0,a2=angle+frac*Math.PI*2;
