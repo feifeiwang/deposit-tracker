@@ -223,6 +223,18 @@
   .cfm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
   .bk-group{margin-bottom:13px}
   .bk-group h4{font-size:11.5px;color:var(--brand);margin:0 0 7px}
+  .pv-row{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--sub);line-height:1.45;cursor:pointer}
+  .pv-row input{display:none}
+  .pv-track{width:34px;height:19px;border-radius:11px;background:#d9dee8;position:relative;flex-shrink:0;transition:background .2s}
+  .pv-track:after{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+  .pv-row input:checked+.pv-track{background:var(--brand)}
+  .pv-row input:checked+.pv-track:after{transform:translateX(15px)}
+  .pv-box{margin-top:9px;padding:9px 10px;border-radius:10px;background:#f8f9fc;border:1px solid var(--line)}
+  .pv-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub)}
+  .pv-head b{font-size:14px;color:var(--brand)}
+  .pv-box input[type=range]{width:100%;margin:7px 0 2px;accent-color:var(--brand)}
+  .pv-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--sub)}
+  .pv-note{font-size:10px;color:var(--sub);margin-top:6px;line-height:1.5}
   .bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .bk-btn{padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:#f8f9fc;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.3}
   .bk-btn:active{transform:scale(.97)}
@@ -342,6 +354,16 @@
     <div class="field"><label>从何时开始存钱</label><input id="startInput" type="date"></div>
   </div>
   <div class="bk-group">
+    <h4>财不外露（截图分享用）</h4>
+    <label class="pv-row"><input type="checkbox" id="privacyOn"><span class="pv-track"></span><span>开启后所有金额按比例缩放显示，真实数据不变</span></label>
+    <div class="pv-box" id="privacyBox" style="display:none">
+      <div class="pv-head"><span>缩放比例（滑动选择）</span><b id="privacyVal">1/2</b></div>
+      <input type="range" id="privacyDiv" min="2" max="10" step="1" value="2">
+      <div class="pv-ticks"><span>1/2</span><span>1/4</span><span>1/6</span><span>1/8</span><span>1/10</span></div>
+      <div class="pv-note" id="privacyNote"></div>
+    </div>
+  </div>
+  <div class="bk-group">
     <h4>外观与数据</h4>
     <div class="bk-grid">
       <button class="bk-btn" id="setSkin">🎨 换肤</button>
@@ -371,7 +393,7 @@
   <div style="text-align:center;padding:6px 0 12px">
     <div style="font-size:36px">💰</div>
     <div style="font-size:16px;font-weight:800;margin-top:4px">存款进度追踪</div>
-    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.2（23）</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:3px" id="aboutVersion">版本 4.3（24）</div>
   </div>
   <div style="font-size:11.5px;color:var(--sub);line-height:1.7">
     本金 + 利息，实时查看双目标进度。<br>
@@ -476,7 +498,7 @@
     blue:{name:'天空蓝',c:'#2f7ef6',colors:['#2f7ef6','#6fb0ff','#12a877','#8b5cf6','#f0a04b','#5fd6a6','#ff7aa2','#8d99ae']},
     lemon:{name:'柠檬黄',c:'#d4a017',colors:['#d4a017','#f2cf5b','#12a877','#7b6cd8','#e8a13a','#4ea8de','#d96b8f','#8d99ae']}
   };
-  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,barAnim:'spark',records:[
+  var DEFAULT={target:50,finalTarget:300,startDate:'2025-01-01',theme:'classic',chartYears:5,barAnim:'spark',privacy:{on:false,divisor:2},records:[
     {id:1,date:'2025-01-01',amount:100,rate:2.5,years:3,autoRenew:true,renewRate:2.5,bank:'工商银行'},
     {id:2,date:'2025-06-01',amount:80,rate:3,years:5,autoRenew:true,renewRate:3,bank:'建设银行'},
     {id:3,date:'2026-06-01',amount:30,rate:1.9,years:1,autoRenew:true,renewRate:1.9,bank:'招商银行'},
@@ -501,6 +523,9 @@
   if(typeof state.chartYears!=='number')state.chartYears=5;
   if(!THEMES[state.theme])state.theme='classic';
   if(!state.barAnim||state.barAnim==='rush'||state.barAnim==='bounce'||state.barAnim==='steps')state.barAnim='spark';
+  if(!state.privacy||typeof state.privacy!=='object')state.privacy={on:false,divisor:2};
+  state.privacy.on=!!state.privacy.on;
+  state.privacy.divisor=Math.min(10,Math.max(2,Math.round(Number(state.privacy.divisor)||2)));
   state.records.forEach(function(r){
     if(typeof r.autoRenew!=='boolean')r.autoRenew=true;
     if(typeof r.renewRate!=='number')r.renewRate=r.rate;
@@ -510,6 +535,23 @@
   var $=function(id){return document.getElementById(id);};
   var BR=window.NativeBridge||null;
   var curTab='list',curSort='date',curResults=[];
+  /* 财不外露：只生成一份"显示副本"，真实 state 永远不动 */
+  var V=state;
+  function pvOn(){return !!(state.privacy&&state.privacy.on);}
+  function pvDiv(){return Math.min(10,Math.max(2,Math.round(state.privacy.divisor||2)));}
+  function pvAmt(v){
+    if(!pvOn()||typeof v!=='number'||!isFinite(v))return v;
+    if(v<=0.5)return v;                       // 5000 元以下保持原值，避免被放大
+    return Math.max(0.5,Math.floor(v/pvDiv()*2)/2); // 向下取整到 0.5 万（5000 元）
+  }
+  function viewState(){
+    if(!pvOn())return state;
+    var v=JSON.parse(JSON.stringify(state));
+    v.target=pvAmt(state.target);
+    v.finalTarget=pvAmt(state.finalTarget);
+    v.records.forEach(function(r){r.amount=pvAmt(r.amount);});
+    return v;
+  }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
   function fmtWan(v){return v.toFixed(1);}
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -569,7 +611,7 @@
   function buildMaturityEvents(){
     var now=Date.now(),horizon=now+state.chartYears*MS_YEAR,bankColor=bankPalette().map;
     var events=[];
-    state.records.forEach(function(r){
+    V.records.forEach(function(r){
       var s=new Date(r.date+'T00:00:00').getTime();if(isNaN(s))return;
       var term=r.years*MS_YEAR;if(term<=0)return;
       var bank=r.bank||'未填写',principal=r.amount,rate=r.rate,t=s,period=0,guard=0;
@@ -630,7 +672,7 @@
   }
   function buildPieView(){
     var map={};
-    curResults.forEach(function(c,i){if(c.taken)return;var b=state.records[i].bank||'未填写';map[b]=(map[b]||0)+c.total;});
+    curResults.forEach(function(c,i){if(c.taken)return;var b=V.records[i].bank||'未填写';map[b]=(map[b]||0)+c.total;});
     var keys=Object.keys(map);if(!keys.length)return '<div class="empty">暂无存款数据</div>';
     keys.sort(function(a,b){return map[b]-map[a];});
     var sum=0;keys.forEach(function(k){sum+=map[k];});
@@ -652,7 +694,7 @@
     return '<div class="pie-wrap"><div class="pie-chart">'+svg+'</div><div class="pie-legend">'+legend+'</div></div>';
   }
   function buildListView(){
-    var items=state.records.map(function(r,i){return {r:r,c:curResults[i],i:i};});
+    var items=V.records.map(function(r,i){return {r:r,c:curResults[i],i:i};});
     if(curSort==='maturity')items.sort(function(a,b){if(a.c.taken!==b.c.taken)return a.c.taken?1:-1;return maturityTime(a.r)-maturityTime(b.r);});
     else items.sort(function(a,b){return new Date(a.r.date)-new Date(b.r.date);});
     if(!items.length)return '<div class="empty">暂无记录，点下方按钮添加第一笔存款</div>';
@@ -687,7 +729,7 @@
       BR.updateWidget(JSON.stringify({total:total.toFixed(3),pct:pct.toFixed(3),pctFinal:pctFinal.toFixed(3),
         monthly:'¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1}),
         speed:(speed*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'元',
-        target:state.target,finalTarget:state.finalTarget,
+        target:V.target,finalTarget:V.finalTarget,
         updated:(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+('0'+now.getMinutes()).slice(-2)}));
     }catch(e){}
   }
@@ -733,23 +775,24 @@
   }
   function display(){
     applyTheme();
+    V=viewState();
     var now=new Date(),total=0,monthly=0;
-    curResults=state.records.map(function(r){return calcRecord(r,now);});
+    curResults=V.records.map(function(r){return calcRecord(r,now);});
     curResults.forEach(function(c){total+=c.total;monthly+=c.monthly;});
-    var pct=state.target>0?total/state.target*100:0,pctFinal=state.finalTarget>0?total/state.finalTarget*100:0;
+    var pct=V.target>0?total/V.target*100:0,pctFinal=V.finalTarget>0?total/V.finalTarget*100:0;
     $('total').textContent=total.toFixed(3);
     $('pct').textContent=pct.toFixed(3)+'%';setBar('bar',pct);
-    $('targetLbl').textContent='当前目标 '+state.target+'万';
+    $('targetLbl').textContent='当前目标 '+V.target+'万';
     $('pctFinal').textContent=pctFinal.toFixed(3)+'%';setBar('barFinal',pctFinal);
-    $('finalTargetLbl').textContent='最终目标 '+state.finalTarget+'万';
+    $('finalTargetLbl').textContent='最终目标 '+V.finalTarget+'万';
     $('monthly').textContent='¥'+(monthly*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
     var st=new Date(state.startDate+'T00:00:00');
     var days=isNaN(st.getTime())?0:Math.max(0,(now.getTime()-st.getTime())/86400000),months=days/30.44,periodPrincipal=0;
-    state.records.forEach(function(r){var d=new Date(r.date+'T00:00:00');if(!isNaN(d.getTime())&&d>=st&&d<=now)periodPrincipal+=r.amount;});
+    V.records.forEach(function(r){var d=new Date(r.date+'T00:00:00');if(!isNaN(d.getTime())&&d>=st&&d<=now)periodPrincipal+=r.amount;});
     var speed=months>0?periodPrincipal/months:0;
     $('speed').textContent=(speed*10000).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'元';
     var rateSum=0,amtSum=0;
-    curResults.forEach(function(c,i){var r=state.records[i];if(!c.taken&&r&&typeof r.rate==='number'){rateSum+=r.amount*r.rate;amtSum+=r.amount;}});
+    curResults.forEach(function(c,i){var r=V.records[i];if(!c.taken&&r&&typeof r.rate==='number'){rateSum+=r.amount*r.rate;amtSum+=r.amount;}});
     var avgRate=amtSum>0?rateSum/amtSum:0;
     function etaText(target){
       if(target<=total)return '已达成 🎉';
@@ -763,14 +806,14 @@
       return yy+' 年'+(mm>0?(' '+mm+' 个月'):'');
     }
     $('avgRate').textContent='均利率 '+avgRate.toFixed(2)+'%';
-    $('eta').textContent='当前目标还需 '+etaText(state.target);
-    $('etaFinal').textContent='最终目标还需 '+etaText(state.finalTarget);
+    $('eta').textContent='当前目标还需 '+etaText(V.target);
+    $('etaFinal').textContent='最终目标还需 '+etaText(V.finalTarget);
     updateBankList();renderList();save();syncWidget(total,pct,pctFinal,monthly,speed,now);
   }
 
-  $('targetInput').value=state.target;
+  $('targetInput').value=viewState().target;
   $('targetInput').addEventListener('input',function(e){var v=parseFloat(e.target.value);if(v>0){state.target=v;display();}});
-  $('finalTargetInput').value=state.finalTarget;
+  $('finalTargetInput').value=viewState().finalTarget;
   $('finalTargetInput').addEventListener('input',function(e){var v=parseFloat(e.target.value);if(v>0){state.finalTarget=v;display();}});
   $('startInput').value=state.startDate;
   $('startInput').addEventListener('change',function(e){if(e.target.value){state.startDate=e.target.value;display();}});
@@ -793,7 +836,7 @@
     }
   });
 
-  var editingId=null,formMode=true,formRenewMode='compound';
+  var editingId=null,formMode=true,formRenewMode='compound',formShownAmt=null,formRealAmt=null;
   function setFormMode(v){formMode=v;$('segRenew').classList.toggle('active',v);$('segTake').classList.toggle('active',!v);$('renewField').style.display=v?'':'none';$('renewRateField').style.display=v?'':'none';}
   function setRenewMode(m){formRenewMode=m;$('segCompound').classList.toggle('active',m==='compound');$('segPrincipal').classList.toggle('active',m==='principal');}
   $('segRenew').addEventListener('click',function(){setFormMode(true);});
@@ -803,9 +846,12 @@
   $('inRate').addEventListener('input',function(){if(editingId===null)$('inRenewRate').value=$('inRate').value;});
   function openSheet(record){
     editingId=record?record.id:null;
+    formShownAmt=null;formRealAmt=null;
     if(record){
       $('sheetTitle').childNodes[0].nodeValue='编辑存款 ';
-      $('inDate').value=record.date;$('inBank').value=record.bank||'';$('inAmount').value=record.amount;
+      /* 隐私模式下编辑框也只显示缩放金额；直接保存时不会把缩放值写回真实数据 */
+      formRealAmt=record.amount;formShownAmt=pvOn()?pvAmt(record.amount):record.amount;
+      $('inDate').value=record.date;$('inBank').value=record.bank||'';$('inAmount').value=formShownAmt;
       $('inRate').value=record.rate;$('inYears').value=record.years;$('inRenewRate').value=record.renewRate;
       setRenewMode(record.renewMode==='principal'?'principal':'compound');setFormMode(record.autoRenew);
       $('saveBtn').textContent='保存修改';
@@ -826,12 +872,36 @@
     var date=$('inDate').value,amount=parseFloat($('inAmount').value),rate=parseFloat($('inRate').value),years=parseFloat($('inYears').value),renewRate=formMode?parseFloat($('inRenewRate').value):rate;
     if(!date||!(amount>0)||!(rate>=0)||!(years>0)){alert('请填写完整：日期、金额(>0)、利率(≥0)、存期(>0)');return;}
     if(formMode&&!(renewRate>=0))renewRate=rate;
+    if(editingId!==null&&pvOn()&&formRealAmt!==null&&amount===formShownAmt)amount=formRealAmt;
     var obj={id:editingId!==null?editingId:Date.now(),date:date,amount:amount,rate:rate,years:years,autoRenew:formMode,renewMode:formRenewMode,renewRate:renewRate,bank:$('inBank').value.trim()};
     if(editingId!==null)state.records=state.records.map(function(r){return r.id===editingId?obj:r;});else state.records.push(obj);
     closeSheet();display();
   });
 
-  function openSettings(){$('setOverlay').classList.add('show');$('setSheet').classList.add('show');}
+  /* 财不外露：示例按 10 万换算，让用户滑动时立刻看到效果 */
+  function syncPrivacyUI(){
+    var on=pvOn();
+    $('privacyOn').checked=on;
+    $('privacyBox').style.display=on?'':'none';
+    $('privacyDiv').value=pvDiv();
+    $('privacyVal').textContent='1/'+pvDiv();
+    $('privacyNote').textContent='例：10万 → '+pvAmt(10)+'万；20万 → '+pvAmt(20)+'万。金额取整到 5000 元，最低 5000 元。';
+    $('targetInput').value=viewState().target;
+    $('finalTargetInput').value=viewState().finalTarget;
+    $('targetInput').readOnly=on;$('finalTargetInput').readOnly=on;
+    $('targetInput').title=on?'财不外露已开启，目标金额只读':'';
+    $('finalTargetInput').title=on?'财不外露已开启，目标金额只读':'';
+  }
+  $('privacyOn').addEventListener('change',function(){
+    state.privacy.on=this.checked;
+    if(this.checked)$('importText').value='';   // 清掉屏幕上可能残留的真实备份文本
+    syncPrivacyUI();save();display();
+    toast(this.checked?'财不外露已开启：金额按比例显示':'财不外露已关闭：已恢复真实金额');
+  });
+  $('privacyDiv').addEventListener('input',function(){
+    state.privacy.divisor=parseInt(this.value,10)||2;syncPrivacyUI();save();display();
+  });
+  function openSettings(){syncPrivacyUI();$('setOverlay').classList.add('show');$('setSheet').classList.add('show');}
   function closeSettings(){$('setOverlay').classList.remove('show');$('setSheet').classList.remove('show');}
   $('settingsBtn').addEventListener('click',openSettings);
   $('setClose').addEventListener('click',closeSettings);
@@ -905,7 +975,7 @@
   }
   function readDav(){var d={preset:$('davPreset').value,url:$('davUrl').value.trim(),user:$('davUser').value.trim(),pass:$('davPass').value,dir:$('davDir').value.trim()};try{localStorage.setItem(DAV_KEY,JSON.stringify(d));}catch(e){}return d;}
   $('davPreset').addEventListener('change',function(){applyDavPreset(this.value,false);readDav();});
-  function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,barAnim:state.barAnim,records:state.records};}
+  function backupObj(){return {app:'deposit-tracker',format:1,exportedAt:new Date().toISOString(),target:state.target,finalTarget:state.finalTarget,startDate:state.startDate,theme:state.theme,chartYears:state.chartYears,barAnim:state.barAnim,privacy:{on:!!state.privacy.on,divisor:pvDiv()},records:state.records};}
   function backupJSON(){return JSON.stringify(backupObj(),null,2);}
   function backupName(){var d=new Date();return '存款备份_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.json';}
   function applyBackup(o){
@@ -928,9 +998,12 @@
     if(typeof o.chartYears==='number')state.chartYears=o.chartYears;
     if(['spark','shine','flow','pulse','none'].indexOf(o.barAnim)>=0)state.barAnim=o.barAnim;
     if(THEMES[o.theme])state.theme=o.theme;
-    $('targetInput').value=state.target;$('finalTargetInput').value=state.finalTarget;
+    if(o.privacy&&typeof o.privacy==='object'){
+      state.privacy.on=!!o.privacy.on;
+      state.privacy.divisor=Math.min(10,Math.max(2,Math.round(Number(o.privacy.divisor)||2)));
+    }
     $('startInput').value=state.startDate;$('rangeSel').value=state.chartYears;
-    display();
+    syncPrivacyUI();display();
   }
   function bkStatus(m){$('bkStatus').textContent=m;}
   function openBk(){loadDav();bkStatus('');$('bkOverlay').classList.add('show');$('bkSheet').classList.add('show');}
@@ -975,7 +1048,10 @@
     }
     bkStatus('当前环境不支持直接分享文件，请用「复制内容」后在微信/QQ里粘贴发送');
   });
-  $('bkExportText').addEventListener('click',function(){$('importText').value=backupJSON();$('importText').focus();bkStatus('已把备份 JSON 填到下方文本框，可复制保存');});
+  $('bkExportText').addEventListener('click',function(){
+    if(pvOn()){bkStatus('财不外露已开启：导出的文本含真实金额，会显示在屏幕上。请先关闭财不外露再导出');toast('请先关闭财不外露');return;}
+    $('importText').value=backupJSON();$('importText').focus();bkStatus('已把备份 JSON 填到下方文本框，可复制保存');
+  });
   $('bkImport').addEventListener('click',function(){
     var txt=$('importText').value.trim();
     if(!txt){bkStatus('请先选择备份文件，或把 JSON 粘贴到文本框');return;}
