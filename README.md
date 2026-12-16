@@ -118,6 +118,8 @@
 | `存款进度追踪.apk` | 已签名的 Android 安装包 |
 | `screenshots/main-pink.jpg` | 应用主界面截图（樱花粉皮肤） |
 | `screenshots/landscape.jpg` | 横屏两列布局截图（薄荷绿皮肤） |
+| `screenshots/privacy.jpg` | 财不外露模式截图（1/3 缩放） |
+| `screenshots/restore-confirm.jpg` | 云端恢复二次确认弹窗截图 |
 
 ## 版本历史
 
